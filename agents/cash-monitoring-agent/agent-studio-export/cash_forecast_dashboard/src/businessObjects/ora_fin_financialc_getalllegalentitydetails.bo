@@ -1,0 +1,110 @@
+{
+  "supportedObjectId": "999000000000004",
+  "$context": {
+    "etag": "2"
+  },
+  "name": "Get Legal Entity Details",
+  "description": "Get legal entity details",
+  "objectCode": "ORA_FIN_FINANCIALC_GETALLLEGALENTITYDETAILS",
+  "family": "FIN",
+  "product": "FINANCIAL_COMMON",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05/legalEntitiesLOV",
+  "restResourceIdentifier": "-1",
+  "seededFlag": true,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "GetLegalEntityDetails",
+        "description": "GetLegalEntityDetails",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/legalEntitiesLOV?onlyData=true&limit=1000&q= Name IN ({paramValues})",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "paramValues",
+            "dataType": "string",
+            "description": "",
+            "id": 2,
+            "isToken": true,
+            "location": "query",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "headers": {
+          "REST-Framework-Version": "9"
+        }
+      },
+      {
+        "name": "get_legalEntityByName",
+        "description": "Get",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/legalEntitiesLOV?limit=1000&onlyData=true&q=Name={pLEName}",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "pLEName",
+            "dataType": "string",
+            "description": "Legal entity Name",
+            "id": 5,
+            "isToken": true,
+            "location": "query",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "headers": {
+          "REST-Framework-Version": "1"
+        }
+      },
+      {
+        "name": "get_legalEntityById",
+        "description": "Get",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/legalEntitiesLOV?limit=1000&onlyData=true&q=LegalEntityId={pLEId}",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "pLEId",
+            "dataType": "string",
+            "description": "Legal Entity Id",
+            "id": 8,
+            "isToken": true,
+            "location": "query",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "headers": {
+          "REST-Framework-Version": "1"
+        }
+      },
+      {
+        "name": "getall_legalEntitiesLOV",
+        "description": "Get all",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/legalEntitiesLOV?limit=1000",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": []
+      }
+    ]
+  }
+}
