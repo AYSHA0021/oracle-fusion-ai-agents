@@ -61,4 +61,11 @@ Oracle Fusion AI Agent Studio · Oracle SQL · Python · FastAPI · XGBoost · p
 
 Built by **Aysha** (AI Engineer) with **Rameen**.
 
-> Enterprise work for Artistic Milliners. The code, prompts and data belong to the company and are not included; this page describes the design and my role.
+## 📦 Files
+
+- [`agent-studio-export/src/workflows`](agent-studio-export/src/workflows): `sales_agent_workflow.wf` and `sales_analytics_workflow.wf`
+- [`agent-studio-export/src/tools`](agent-studio-export/src/tools): `sales_query_executor_v2`, `volume_forecast_tool`, `run_python_on_sales_data`
+- [`agent-studio-export/SALES_AGENTIC_APP.json`](agent-studio-export/SALES_AGENTIC_APP.json): agentic app (dashboard) definition
+- [`forecast-api/`](forecast-api): the XGBoost forecast service behind `getVolumeForecast`. Runs on **fake sample data**: `python make_sample_data.py && python train_and_save_models.py && uvicorn app:app`
+
+> Enterprise work for Artistic Milliners, published as a **cleaned copy**: server addresses, credentials, internal IDs, sample REST responses, company / supplier / people names and real business data were removed or replaced with placeholders. See the [main README](../../README.md#-what-was-removed) for the full list.
