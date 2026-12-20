@@ -1,0 +1,60 @@
+{
+  "features_v1": [
+    "time_index",
+    "month_sin",
+    "month_cos",
+    "log_price",
+    "log_price_lag1",
+    "log_orders_lag1",
+    "log_customers_lag1",
+    "volume_lag1",
+    "volume_lag2",
+    "volume_lag3",
+    "volume_lag12",
+    "volume_roll3",
+    "volume_roll6",
+    "volume_roll12"
+  ],
+  "features_v2": [
+    "time_index",
+    "month_sin",
+    "month_cos",
+    "log_price",
+    "log_price_lag1",
+    "log_price_lag2",
+    "log_price_lag3",
+    "log_orders_lag1",
+    "log_orders_lag2",
+    "log_orders_lag3",
+    "log_customers_lag1",
+    "log_customers_lag2",
+    "log_customers_lag3",
+    "volume_lag1",
+    "volume_lag2",
+    "volume_lag3",
+    "volume_lag12",
+    "volume_roll3",
+    "volume_roll6",
+    "volume_roll12"
+  ],
+  "base_params": {
+    "n_estimators": 300,
+    "max_depth": 3,
+    "learning_rate": 0.05
+  },
+  "tuned_params": {
+    "n_estimators": 200,
+    "max_depth": 4,
+    "learning_rate": 0.02,
+    "subsample": 0.8,
+    "colsample_bytree": 1.0
+  },
+  "last_trained_through_month": "2026-11",
+  "n_training_months": 131,
+  "ensemble_method": "simple average of expm1(model_v1) and expm1(model_v2) predictions",
+  "rolling_cv_avg_mape": {
+    "v1": 7.57,
+    "v2": 6.82,
+    "ensemble": 6.96
+  }
+}

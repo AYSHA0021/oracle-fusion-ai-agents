@@ -1,0 +1,13 @@
+pandas>=2.0
+numpy>=1.24
+xgboost>=2.0
+openpyxl>=3.1
+
+# Only needed if you deploy the REST API (app.py):
+fastapi>=0.110
+uvicorn>=0.29
+
+# Only needed if you connect to a live Oracle database (see data_source.py).
+# Not required for the Excel-fallback path.
+oracledb>=2.0
+sqlalchemy>=2.0

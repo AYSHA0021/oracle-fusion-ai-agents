@@ -1,0 +1,34 @@
+# systemd service file -- for running the API directly on a Linux server
+# WITHOUT Docker, as a background service that survives reboots.
+#
+# Install:
+#   sudo cp volume-forecast-api.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable volume-forecast-api      # start on boot
+#   sudo systemctl start volume-forecast-api
+#
+# Check status / logs:
+#   sudo systemctl status volume-forecast-api
+#   journalctl -u volume-forecast-api -f
+#
+# Edit the paths, user, and DB credentials below to match your server.
+
+[Unit]
+Description=Volume Forecast API
+After=network.target
+
+[Service]
+Type=simple
+User=deploy
+WorkingDirectory=/opt/volume-forecast/deployment_package
+Environment="DB_HOST=your-db-host"
+Environment="DB_PORT=1521"
+Environment="DB_SERVICE=your-service-name"
+Environment="DB_USER=your-db-user"
+Environment="DB_PASSWORD=your-db-password"
+ExecStart=/opt/volume-forecast/venv/bin/uvicorn app:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
