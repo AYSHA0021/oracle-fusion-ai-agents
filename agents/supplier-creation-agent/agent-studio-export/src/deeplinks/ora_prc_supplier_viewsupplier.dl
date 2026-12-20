@@ -1,0 +1,39 @@
+{
+  "deepLinkId": "999000000000044",
+  "$context": {
+    "etag": "19"
+  },
+  "createdBy": "service.account",
+  "updatedBy": "service.account",
+  "timeUpdated": "2026-11-02T11:18:23.719603Z",
+  "name": "View Supplier",
+  "family": "PRC",
+  "product": "SUPPLIER",
+  "deepLinkCode": "ORA_PRC_SUPPLIER_VIEWSUPPLIER",
+  "description": "Opens a specific supplier profile in Oracle Fusion using the supplier number.",
+  "message": "Click {deepLink} ro View Supplier",
+  "destinationUrl": "/fndSetup/faces/deeplink?objType=SUPPLIER&objKey=supplierNumber={SupplierNumber}&action=VIEW",
+  "usageType": "VbAppUi",
+  "seededFlag": false,
+  "deepLinkProperties": {
+    "description": "Opens a specific supplier profile in Oracle Fusion using the supplier number.",
+    "fixedQuery": "/fndSetup/faces/deeplink?objType=SUPPLIER&objKey=supplierNumber={SupplierNumber}&action=VIEW",
+    "jsonSchemaName": "DeepLink.deepLinkProperties",
+    "jsonSchemaVersion": 1,
+    "isSeeded": false,
+    "name": "oraPrcSupplierViewsupplier",
+    "type": "DEEPLINK",
+    "operationType": "GET",
+    "resourceType": "ADF_BC_DEEPLINK",
+    "parameterDefinitions": [
+      {
+        "name": "SupplierNumber",
+        "description": "this is supplier number",
+        "dataType": "string",
+        "queryable": true,
+        "sampleValue": ""
+      }
+    ],
+    "sampleQueries": []
+  }
+}
