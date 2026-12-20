@@ -1,2 +1,66 @@
-# oracle-fusion-ai-agents
-Enterprise AI agents built in Oracle Fusion AI Agent Studio: Supplier Creation (live in production), Sales Analytics (SQL + XGBoost + pandas) and Cash Monitoring.
+<div align="center">
+
+# 🤖 Oracle Fusion AI Agents
+
+**Enterprise AI agents I designed and built in Oracle Fusion Cloud AI Agent Studio for finance, procurement and sales teams.**
+
+![Oracle Fusion](https://img.shields.io/badge/Oracle%20Fusion-AI%20Agent%20Studio-F80000?style=for-the-badge&logo=oracle&logoColor=white)
+![REST](https://img.shields.io/badge/Oracle-REST%20APIs-0A66C2?style=for-the-badge)
+![BIP](https://img.shields.io/badge/BI%20Publisher-Reports-C74634?style=for-the-badge&logo=oracle&logoColor=white)
+![Python](https://img.shields.io/badge/Python-FastAPI%20·%20XGBoost-3776AB?style=for-the-badge&logo=python&logoColor=white)
+
+</div>
+
+---
+
+## 📌 At a glance
+
+| 🏭 Supplier Creation | 📈 Sales Analytics | 💰 Cash Monitoring |
+|:---:|:---:|:---:|
+| Form → supplier → approval → BU setup, fully automatic | Plain-English sales questions → SQL, forecasts, pandas analysis | One chat for AP, AR, bank balances, transfers and cash forecast |
+| **Live in production** | XGBoost forecasting via FastAPI | 6 intent branches |
+
+---
+
+## 🧩 The agents
+
+| Agent | What it does | Highlights | Built with |
+|---|---|---|---|
+| [**🏭 Supplier Creation Agent**](agents/supplier-creation-agent) | Reads a supplier registration form and creates the supplier end to end: header, addresses, contacts, sites and bank accounts. It then routes the supplier for approval and finishes BU and liability setup after approval | Approver approves once; creates missing foreign banks and branches for any country; custom approval notification; **live in PROD** | Agent Studio · Suppliers REST APIs · BI Publisher |
+| [**📈 Sales Analytics Agent**](agents/sales-analytics-agent) | Answers sales and dispatch questions in plain English, forecasts volume, and runs deeper analysis. It powers a sales dashboard app with chat | 3 tools: Oracle SQL, XGBoost forecast (FastAPI), pandas sandbox; fixed a platform parameter-binding bug | Agent Studio · Oracle SQL · FastAPI · XGBoost · pandas |
+| [**💰 Cash Monitoring Agent**](agents/cash-monitoring-agent) | Routes each cash question by intent and returns a short summary. Intents: AP outflow, AR inflow, bank balance, transfers, external transactions, cash forecast | Same reusable pattern in every branch; worked around REST tool limits; heavy branches moved to BI Publisher SQL | Agent Studio · Financials REST APIs · BI Publisher |
+
+---
+
+## 🧠 How I build agents
+
+```mermaid
+flowchart LR
+    U[💬 User request] --> E[Extract intent<br>and parameters]
+    E --> R{Router}
+    R --> T1[REST tools]
+    R --> T2[BI Publisher<br>SQL data models]
+    R --> T3[External services<br>FastAPI · ML models]
+    T1 & T2 & T3 --> C[Code nodes<br>validate · aggregate · format]
+    C --> L[LLM writes the answer]
+    L --> A[✅ Action or answer<br>+ approval where needed]
+```
+
+- **The LLM reasons, code does the maths.** Numbers are aggregated in code nodes or SQL, and the model only explains them.
+- **Approval-aware.** Actions that change master data go through the same approval hierarchy as the Oracle UI.
+- **TEST → PROD.** Every change is tested in the TEST pod before it is promoted.
+- **Verified APIs.** Resource and field names come from the official Oracle REST reference, and platform quirks are documented and worked around.
+
+---
+
+## 🔒 About this repository
+
+These agents were built as part of my role as **AI Engineer at Artistic Milliners**. The workflows, prompts, code and business data belong to the company, so they are **not published here**. This repository documents what each agent does, how it is designed, and my contribution.
+
+---
+
+## 👩‍💻 Author
+
+**Aysha** — AI Engineer
+
+[LinkedIn](https://www.linkedin.com/in/aysha-nazir-1bab46265/) · [GitHub](https://github.com/AYSHA0021)
