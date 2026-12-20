@@ -6,6 +6,11 @@
 ![REST](https://img.shields.io/badge/Oracle%20REST%20APIs-Suppliers-0A66C2)
 ![Status](https://img.shields.io/badge/Status-Live%20in%20production-2ea44f)
 
+<p align="center">
+  <img src="assets/supplier_creation_demo.gif" alt="Supplier Creation Agent running in Oracle Fusion AI Agent Studio" width="100%">
+  <br><sub>🎬 Demo with a test supplier form: the agent reads the PDF, extracts the details, sets up bank and sites, and returns a link to the new supplier.</sub>
+</p>
+
 ---
 
 ## ❗ The problem
