@@ -65,4 +65,11 @@ Oracle Fusion AI Agent Studio · Oracle Fusion Suppliers REST APIs · Agent Stud
 
 Built by **Aysha** (AI Engineer) with **Mubashir**.
 
-> Enterprise work for Artistic Milliners. The code, prompts and data belong to the company and are not included; this page describes the design and my role.
+## 📦 Files
+
+- [`agent-studio-export/src/workflows`](agent-studio-export/src/workflows): `supplier_creation_agent_final_update.wf` (this agent) and `chat_based_supplier_management_agent.wf` (chat agent for updating existing suppliers)
+- [`agent-studio-export/src/businessObjects`](agent-studio-export/src/businessObjects): Suppliers, sites, addresses, contacts, payees and bank instrument REST business objects
+- [`agent-studio-export/src/tools`](agent-studio-export/src/tools): spend authorization submit, site / BU assignment, supplier lookup, multi-file processor
+- [`agent-studio-export/src/deeplinks`](agent-studio-export/src/deeplinks): "View Supplier" deep link
+
+> Enterprise work for Artistic Milliners, published as a **cleaned copy**: server addresses, credentials, internal IDs, sample REST responses, company / supplier / people names and real business data were removed or replaced with placeholders. See the [main README](../../README.md#-what-was-removed) for the full list.
