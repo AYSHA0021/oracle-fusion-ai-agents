@@ -1,0 +1,517 @@
+{
+  "workflowCode": "SALES_AGENT_WORKFLOW",
+  "name": "Sales Agent Workflow__",
+  "description": "Handles organizational sales analytics by interpreting the user's request, generating safe read-only SQL, retrieving live sales data through the executeSalesQuery tool, and presenting clear business insights.",
+  "specification": {
+    "jsonSchemaName": "Workflow.spec",
+    "jsonSchemaVersion": "1",
+    "inputs": [],
+    "outputSpecification": " ",
+    "agentsValueMappings": [],
+    "dataPipeline": {
+      "pipelineNodes": [
+        {
+          "id": "start",
+          "code": "START",
+          "type": "START",
+          "metadata": {
+            "name": "Start",
+            "description": "Start of data pipeline"
+          },
+          "outcomes": {
+            "success": "1790224900780"
+          },
+          "inputs": [],
+          "diagram": {
+            "x": 5572,
+            "y": 5000
+          }
+        },
+        {
+          "id": "1790224900780",
+          "code": "GET_MESSAGEHINT",
+          "type": "CODE",
+          "metadata": {
+            "name": "get MessageHint",
+            "sourceCode": "return $context.$app.$OraMessageHint || \"Query\";\n\n",
+            "returnType": "object"
+          },
+          "diagram": {
+            "x": 5450,
+            "y": 5206
+          },
+          "outcomes": {
+            "success": "1790224967287"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "1790224967287",
+          "code": "ROUTEHINT",
+          "type": "SWITCH",
+          "convergenceTargetId": "end",
+          "metadata": {
+            "name": "RouteHint"
+          },
+          "diagram": {
+            "x": 5601.638101814755,
+            "y": 5334.208969907504
+          },
+          "outcomes": {
+            "InvokeAction": "1790678665694",
+            "Query": "1792047049118",
+            "InitDisplay": "1790680479233",
+            "InitActions": "1792048098494"
+          },
+          "inputs": [
+            {
+              "id": "1790224967287_caseExpression",
+              "name": "caseExpression",
+              "type": "string",
+              "value": "{{$context.$nodes.GET_MESSAGEHINT.$output.result}}"
+            }
+          ]
+        },
+        {
+          "id": "1790678665694",
+          "code": "NORMALIZE_ACTION_QUERY",
+          "type": "CODE",
+          "metadata": {
+            "name": "NORMALIZE_ACTION_QUERY",
+            "sourceCode": "const action = $context.$app.$OraAction || \"\";\nlet payload = $context.$app.$OraActionPayload || {};\nconst inputMessage = $context.$system.$inputMessage || \"\";\nif( typeof payload === \"string\") {\n  try {\n    payload = JSON.parse( payload);\n  }\n  catch( e) {\n    payload = {\n      question: payload\n    };\n  }\n}\nlet q = ( payload && payload.question) ? String( payload.question) : \"\";\nif( ! q) q = String( inputMessage);\ntry {\n  q = decodeURIComponent( q.split( \"+\").join( \" \"));\n}\ncatch( e) {} q = q.split( \"#\").join( \"\").split( \"\\\"\").join( \"\").trim();\nreturn {\n  action: action,\n  payload: payload,\n  payloadQuestion: payload && payload.question ? String( payload.question) : \"\",\n  inputMessage: inputMessage,\n  query: q\n};",
+            "returnType": "object"
+          },
+          "diagram": {
+            "x": 5332.811549314577,
+            "y": 5704.38710963328
+          },
+          "outcomes": {
+            "success": "1792047049118"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "1791198101178",
+          "code": "SALES_ANALYTICS_WORKFLOW",
+          "type": "WORKFLOW",
+          "metadata": {
+            "name": "Sales Analytics Workflow",
+            "workflowCode": "SALES_ANALYTICS_WORKFLOW"
+          },
+          "diagram": {
+            "x": 5889.817919143621,
+            "y": 5778.244352805171
+          },
+          "outcomes": {
+            "success": "1791319232606"
+          },
+          "inputs": [
+            {
+              "id": "1791198101178_message",
+              "name": "message",
+              "type": "string",
+              "value": "{{$context.$nodes.REWRITE_QUESTION.$output}}"
+            }
+          ],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"input\": {\n      \"type\": \"string\"\n    },\n    \"output\": {\n      \"type\": \"string\"\n    },\n    \"error\": {\n      \"type\": \"null\"\n    },\n    \"followUpQuestions\": {\n      \"type\": \"array\",\n      \"items\": [\n        {\n          \"type\": \"string\"\n        },\n        {\n          \"type\": \"string\"\n        }\n      ]\n    },\n    \"jobId\": {\n      \"type\": \"string\"\n    },\n    \"conversationId\": {\n      \"type\": \"string\"\n    },\n    \"traceId\": {\n      \"type\": \"string\"\n    },\n    \"status\": {\n      \"type\": \"string\"\n    },\n    \"supportingChunks\": {\n      \"type\": \"array\",\n      \"items\": {}\n    },\n    \"citations\": {\n      \"type\": \"array\",\n      \"items\": {}\n    },\n    \"nodes\": {\n      \"type\": \"array\",\n      \"items\": {}\n    },\n    \"waitingToolCode\": {\n      \"type\": \"null\"\n    },\n    \"workflowCode\": {\n      \"type\": \"string\"\n    },\n    \"workflowVersion\": {\n      \"type\": \"integer\"\n    },\n    \"workflowStatus\": {\n      \"type\": \"string\"\n    },\n    \"startDate\": {\n      \"type\": \"integer\"\n    },\n    \"endTime\": {\n      \"type\": \"integer\"\n    },\n    \"createDate\": {\n      \"type\": \"string\"\n    },\n    \"endDate\": {\n      \"type\": \"string\"\n    },\n    \"timeTaken\": {\n      \"type\": \"integer\"\n    },\n    \"inputTokenCount\": {\n      \"type\": \"integer\"\n    },\n    \"outputTokenCount\": {\n      \"type\": \"integer\"\n    }\n  },\n  \"required\": []\n}"
+        },
+        {
+          "id": "1791319232606",
+          "code": "PARSE_SALES_RESPONSE",
+          "type": "CODE",
+          "metadata": {
+            "description": "Converts the sales agent HTML answer into structured JSON for the final response",
+            "name": "PARSE_SALES_RESPONSE",
+            "returnType": "object",
+            "sourceCode": "function rx( pattern, flags) {\n  return new RegExp( pattern, flags || \"\");\n}\nfunction decodeEntities( s) {\n  return s.replace( rx( \"&nbsp;\", \"g\"), \" \").replace( rx( \"&amp;\", \"g\"), \"&\").replace( rx( \"&lt;\", \"g\"), \"<\").replace( rx( \"&gt;\", \"g\"), \">\").replace( rx( \"&quot;\", \"g\"), \"\\\"\").replace( rx( \"&#39;\", \"g\"), \"'\");\n}\nfunction cleanText( html) {\n  var s = String( html === null || html === undefined ? \"\" : html);\n  s = s.replace( rx( \"<[^>]*>\", \"g\"), \"\");\n  s = decodeEntities( s);\n  return s.replace( rx( \"\\\\s+\", \"g\"), \" \").trim();\n}\nfunction toNumber( display) {\n  if( display === null || display === undefined )\n  return null;\n  var s = String( display).replace( rx( \"PKR|USD|\\\\$|,|%|\\\\s\", \"gi\"), \"\");\n  if( s === \"\" || s === \"\\u2014\" || s === \"\\u2013\" || s === \"-\") {\n    return null;\n  }\n  var mult = 1;\n  var last = s.charAt( s.length - 1).toUpperCase();\n  if( last === \"K\") {\n    mult = 1000;\n    s = s.slice( 0, - 1);\n  } else if( last === \"M\") {\n    mult = 1000000;\n    s = s.slice( 0, - 1);\n  } else if( last === \"B\") {\n    mult = 1000000000;\n    s = s.slice( 0, - 1);\n  }\n  var n = parseFloat( s);\n  if( isNaN( n))\n  return null;\n  return Math.round( n * mult * 100) / 100;\n}\nfunction eachMatch( text, pattern, flags, fn) {\n  var re = rx( pattern, flags.indexOf( \"g\") >= 0 ? flags : flags + \"g\");\n  var m;\n  while(( m = re.exec( text)) !== null ) {\n    fn( m);\n    if( m[ 0] === \"\") {\n      re.lastIndex++;\n    }\n  }\n}\nfunction extractBalancedDiv( html, start) {\n  var re = rx( \"<div\\\\b|<\\\\/div>\", \"gi\");\n  re.lastIndex = start;\n  var depth = 0;\n  var m;\n  while(( m = re.exec( html)) !== null ) {\n    if( m[ 0].toLowerCase() === \"</div>\") {\n      depth--;\n      if( depth === 0) {\n        return {\n          text: html.slice( start, re.lastIndex),\n          end: re.lastIndex\n        };\n      }\n    } else {\n      depth++;\n    }\n  }\n  return {\n    text: html.slice( start),\n    end: html.length\n  };\n} /* =========================================================\n   TABLE PARSER\n   ========================================================= */\nfunction parseTable( tableHtml) {\n  var columns = [];\n  var rows = [];\n  var headMatch = rx( \"<thead[\\\\s\\\\S]*?<\\\\/thead>\", \"i\").exec( tableHtml);\n  var headSrc = headMatch ? headMatch[ 0] : (( rx( \"<tr[\\\\s\\\\S]*?<\\\\/tr>\", \"i\").exec( tableHtml)) || [ \"\"])[ 0];\n  eachMatch( headSrc, \"<th\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/th>\", \"gi\", function( m) {\n    columns.push( cleanText( m[ 1]));\n  });\n  var bodyMatch = rx( \"<tbody[\\\\s\\\\S]*?<\\\\/tbody>\", \"i\").exec( tableHtml);\n  var bodySrc = bodyMatch ? bodyMatch[ 0] : tableHtml;\n  eachMatch( bodySrc, \"<tr\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/tr>\", \"gi\", function( m) {\n    var cells = [];\n    eachMatch( m[ 1], \"<td\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/td>\", \"gi\", function( c) {\n      cells.push( cleanText( c[ 1]));\n    });\n    if( cells.length) {\n      rows.push( cells);\n    }\n  });\n  return {\n    type: \"table\",\n    columns: columns,\n    rows: rows,\n    columnCount: columns.length,\n    rowCount: rows.length\n  };\n} /* =========================================================\n   CHART PARSERS\n   ========================================================= */\nfunction parseColumnChart( divHtml) {\n  var labels = [];\n  var heights = [];\n  eachMatch( divHtml, \"height:\\\\s*([\\\\d.]+)px[^>]*>\\\\s*<\\\\/div>\\\\s*<span[^>]*>([\\\\s\\\\S]*?)<\\\\/span>\", \"gi\", function( m) {\n    heights.push( parseFloat( m[ 1]));\n    labels.push( cleanText( m[ 2]));\n  });\n  return {\n    type: \"chart\",\n    chartType: \"column\",\n    labels: labels,\n    values: [],\n    displayValues: [],\n    heights: heights,\n    measure: \"\"\n  };\n}\nfunction parseBarRows( divHtml) {\n  var spans = [];\n  eachMatch( divHtml, \"<span\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/span>\", \"gi\", function( m) {\n    spans.push( cleanText( m[ 1]));\n  });\n  var rows = [];\n  for( var i = 0; i + 1 < spans.length; i += 2) {\n    rows.push( {\n      label: spans[ i],\n      display: spans[ i + 1]\n    });\n  }\n  return rows;\n}\nfunction parseDonutLegend( ulHtml) {\n  var out = {\n    labels: [],\n    values: [],\n    displayValues: []\n  };\n  eachMatch( ulHtml, \"<li\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/li>\", \"gi\", function( m) {\n    var t = cleanText( m[ 1]).replace( rx( \"^\\u25CF\\\\s*\"), \"\");\n    var p = rx( \"^(.*?):\\\\s*(.*?)\\\\s*\\\\(([\\\\d.]+)%\\\\)\\\\s*$\").exec( t);\n    if( p) {\n      out.labels.push( p[ 1].trim());\n      out.displayValues.push( p[ 2].trim());\n      out.values.push( toNumber( p[ 2]));\n    }\n  });\n  return out;\n}\nfunction findRowIndex( table, label) {\n  var key = String( label).toUpperCase();\n  for( var i = 0; i < table.rows.length; i++) {\n    if( String( table.rows[ i][ 0]).toUpperCase() === key) {\n      return i;\n    }\n  }\n  return - 1;\n}\nfunction fillColumnChartValues( chart, table) {\n  if( ! table || ! chart.labels.length)\n  return;\n  var rowIdx = [];\n  var i;\n  var c;\n  var k;\n  for( i = 0; i < chart.labels.length; i++) {\n    var r = findRowIndex( table, chart.labels[ i]);\n    if( r < 0)\n    return;\n    rowIdx.push( r);\n  }\n  var best = null;\n  for( c = 1; c < table.columnCount; c++) {\n    var nums = [];\n    var ok = true;\n    var max = 0;\n    for( k = 0; k < rowIdx.length; k++) {\n      var n = toNumber( table.rows[ rowIdx[ k]][ c]);\n      if( n === null ) {\n        ok = false;\n        break;\n      } nums.push( n);\n      if( Math.abs( n) > max) {\n        max = Math.abs( n);\n      }\n    }\n    if( ! ok || ! max)\n    continue;\n    var err = 0;\n    for( k = 0; k < nums.length; k++) {\n      err += Math.abs(( Math.abs( nums[ k]) / max) * 110 - chart.heights[ k]);\n    }\n    if( best === null || err < best.err) {\n      best = {\n        c: c,\n        err: err,\n        nums: nums\n      };\n    }\n  }\n  if( best) {\n    chart.values = best.nums;\n    chart.displayValues = [];\n    for( k = 0; k < rowIdx.length; k++) {\n      chart.displayValues.push( table.rows[ rowIdx[ k]][ best.c]);\n    } chart.measure = table.columns[ best.c];\n  }\n}\nfunction fillMeasureName( chart, table) {\n  if( ! table || chart.measure)\n  return;\n  for( var c = 1; c < table.columnCount; c++) {\n    var same = true;\n    for( var k = 0; k < chart.labels.length; k++) {\n      var r = findRowIndex( table, chart.labels[ k]);\n      if( r < 0 || table.rows[ r][ c] !== chart.displayValues[ k]) {\n        same = false;\n        break;\n      }\n    }\n    if( same) {\n      chart.measure = table.columns[ c];\n      return;\n    }\n  }\n}\nfunction nextTableAfter( blocks, index) {\n  for( var j = index + 1; j < blocks.length; j++) {\n    if( blocks[ j].type === \"table\") {\n      return blocks[ j];\n    }\n  }\n  return null;\n}\nfunction scaleChart( chart) {\n  var maxAbs = 0;\n  var k;\n  for( k = 0; k < chart.values.length; k++) {\n    if( chart.values[ k] !== null && Math.abs( chart.values[ k]) > maxAbs) {\n      maxAbs = Math.abs( chart.values[ k]);\n    }\n  }\n  var div = 1;\n  var unit = \"\";\n  if( maxAbs >= 1000000000) {\n    div = 1000000000;\n    unit = \"B\";\n  } else if( maxAbs >= 1000000) {\n    div = 1000000;\n    unit = \"M\";\n  } else if( maxAbs >= 1000) {\n    div = 1000;\n    unit = \"K\";\n  }\n  if( div === 1)\n  return;\n  for( k = 0; k < chart.values.length; k++) {\n    if( chart.values[ k] !== null ) {\n      chart.values[ k] = Math.round(( chart.values[ k] / div) * 100) / 100;\n    }\n  } chart.unit = unit;\n  var words = {\n    K: \"thousands\",\n    M: \"millions\",\n    B: \"billions\"\n  };\n  chart.measure = ( chart.measure || \"Value\") + \", in \" + words[ unit];\n} /* =========================================================\n   RESPONSE STRUCTURE HELPERS\n   ========================================================= */\nfunction hasHeading( blocks, word) {\n  var re = rx( word, \"i\");\n  for( var i = 0; i < blocks.length; i++) {\n    if( blocks[ i].type === \"heading\" && re.test( blocks[ i].text)) {\n      return true;\n    }\n  }\n  return false;\n}\nfunction pickMeasure( blocks) {\n  var i;\n  var c;\n  var r;\n  var table = null;\n  var chart = null;\n  for( i = 0; i < blocks.length; i++) {\n    if( ! table && blocks[ i].type === \"table\" && blocks[ i].rowCount > 0) {\n      table = blocks[ i];\n    }\n    if( ! chart && blocks[ i].type === \"chart\" && blocks[ i].labels.length) {\n      chart = blocks[ i];\n    }\n  }\n  if( table) {\n    var col = - 1;\n    if( chart && chart.measure) {\n      var base = chart.measure.split( \", in \")[ 0];\n      for( c = 1; c < table.columnCount; c++) {\n        if( table.columns[ c] === base) {\n          col = c;\n          break;\n        }\n      }\n    }\n    if( col < 0) {\n      for( c = 1; c < table.columnCount && col < 0; c++) {\n        var ok = true;\n        for( r = 0; r < table.rows.length; r++) {\n          if( toNumber( table.rows[ r][ c]) === null ) {\n            ok = false;\n            break;\n          }\n        }\n        if( ok) {\n          col = c;\n        }\n      }\n    }\n    if( col < 0)\n    return null;\n    var items = [];\n    for( r = 0; r < table.rows.length; r++) {\n      items.push( {\n        label: table.rows[ r][ 0],\n        display: table.rows[ r][ col],\n        value: toNumber( table.rows[ r][ col])\n      });\n    }\n    return {\n      measure: table.columns[ col],\n      dim: table.columns[ 0],\n      items: items\n    };\n  }\n  if( chart) {\n    var it = [];\n    for( i = 0; i < chart.labels.length; i++) {\n      it.push( {\n        label: chart.labels[ i],\n        display: chart.displayValues[ i],\n        value: chart.values[ i]\n      });\n    }\n    return {\n      measure: ( chart.measure || \"Value\").split( \", in \")[ 0],\n      dim: \"item\",\n      items: it\n    };\n  }\n  return null;\n}\nfunction ensureStructure( blocks) {\n  var i;\n  var hasData = false;\n  for( i = 0; i < blocks.length; i++) {\n    if( blocks[ i].type === \"chart\" || blocks[ i].type === \"table\") {\n      hasData = true;\n    }\n  }\n  if( ! hasData) {\n    return blocks;\n  }\n  var m = pickMeasure( blocks);\n  var hi = null;\n  var lo = null;\n  if( m) {\n    for( i = 0; i < m.items.length; i++) {\n      var v = m.items[ i].value;\n      if( v === null )\n      continue;\n      if( ! hi || v > hi.value) {\n        hi = m.items[ i];\n      }\n      if( ! lo || v < lo.value) {\n        lo = m.items[ i];\n      }\n    }\n  }\n  var out = blocks.slice( 0);\n  if( ! hasHeading( out, \"executive summary\")) {\n    var text = m && hi ? \"The results cover \" + m.items.length + \" \" + m.dim + \" rows. The highest \" + m.measure + \" is \" + hi.label + \" at \" + hi.display + ( lo && lo !== hi ? \" and the lowest is \" + lo.label + \" at \" + lo.display : \"\") + \".\": \"The detailed results are shown below.\";\n    var at = ( out.length && out[ 0].type === \"heading\" && out[ 0].level === 2) ? 1 : 0;\n    out.splice( at, 0, {\n      type: \"heading\",\n      level: 3,\n      text: \"Executive Summary\"\n    }, {\n      type: \"paragraph\",\n      text: text\n    });\n  }\n  if( ! hasHeading( out, \"detailed results\")) {\n    for( i = 0; i < out.length; i++) {\n      if( out[ i].type === \"chart\" || out[ i].type === \"table\") {\n        out.splice( i, 0, {\n          type: \"heading\",\n          level: 3,\n          text: \"Detailed Results\"\n        });\n        break;\n      }\n    }\n  }\n  if( ! hasHeading( out, \"business highlights\") && m && hi) {\n    var items = [ \"Highest \" + m.measure + \": \" + hi.label + \" (\" + hi.display + \")\"];\n    if( lo && lo !== hi) {\n      items.push( \"Lowest \" + m.measure + \": \" + lo.label + \" (\" + lo.display + \")\");\n    } items.push( m.items.length + \" \" + m.dim + \" rows shown in the table\");\n    var last = 0;\n    for( i = 0; i < out.length; i++) {\n      if( out[ i].type === \"chart\" || out[ i].type === \"table\") {\n        last = i;\n      }\n    }\n    var insertAt = last + 1;\n    while( insertAt < out.length && out[ insertAt].type !== \"heading\") {\n      insertAt++;\n    } out.splice( insertAt, 0, {\n      type: \"heading\",\n      level: 3,\n      text: \"Business Highlights\"\n    }, {\n      type: \"bullets\",\n      items: items\n    });\n  }\n  return out;\n} /* =========================================================\n   FOLLOW-UP HELPERS\n   ========================================================= */\nfunction pluralize( word) {\n  var w = String( word).trim();\n  var lw = w.toLowerCase();\n  if( lw.slice( - 1) === \"s\") {\n    return w;\n  }\n  if( lw === \"country\") {\n    return \"countries\";\n  }\n  if( lw.slice( - 1) === \"y\" && \"aeiou\".indexOf( lw.charAt( lw.length - 2)) < 0) {\n    return( w.slice( 0, - 1) + \"ies\");\n  }\n  return w + \"s\";\n}\nfunction cleanMeasure( m) {\n  var t = String( m).trim();\n  var lt = t.toLowerCase();\n  if( lt === \"order count\" || lt === \"orders\" || lt === \"order volume\" || lt === \"number of orders\" || lt === \"order counts\") {\n    return \"number of orders\";\n  }\n  if( lt === \"revenue growth\" || lt === \"growth\") {\n    return \"revenue growth\";\n  }\n  return t;\n}\nfunction rewriteFollowup( q) {\n  var t = String( q || \"\").split( \"#\").join( \"\").split( \"\\\"\").join( \"\").trim();\n  if( ! t)\n  return \"\";\n  var m = rx( \"^which\\\\s+(.+?)\\\\s+(had|has|have|generated|recorded|showed|saw|achieved|placed)\\\\s+the\\\\s+(second[- ]highest|second[- ]most|highest|most|largest|biggest|top|best|lowest|least|smallest|worst)\\\\s+(.+?)(\\\\s+in\\\\s+(fy\\\\s*)?(\\\\d{4}))?\\\\s*\\\\?*$\", \"i\").exec( t);\n  if( m) {\n    var bottom = rx( \"lowest|least|smallest|worst\", \"i\").test( m[ 3]);\n    var period = rx( \"^(the\\\\s+)?(quarter|quarters|month|months|week|weeks|year|years|fiscal year|fiscal years)$\", \"i\").exec( String( m[ 1]).trim());\n    if( period) {\n      var unit = period[ 2].toLowerCase().replace( rx( \"s$\"), \"\").replace( \"fiscal \", \"\");\n      var adj = {\n        quarter: \"quarterly\",\n        month: \"monthly\",\n        week: \"weekly\",\n        year: \"yearly\"\n      }[ unit] || \"monthly\";\n      var yr = m[ 7] ? \" for FY\" + m[ 7] : \"\";\n      return( \"Show \" + adj + \" \" + cleanMeasure( m[ 4]) + \" trend\" + yr);\n    }\n    var subject = pluralize( m[ 1]);\n    var measure = cleanMeasure( m[ 4]);\n    var year = m[ 7] ? \" in FY\" + m[ 7] : \"\";\n    return( \"What were the \" + ( bottom ? \"bottom\" : \"top\") + \" 5 \" + subject + \" by \" + measure + year + \"?\");\n  }\n  if( rx( \"\\\\b(had|has|have) the (second[- ]highest|highest|most|lowest|least)\\\\b|second[- ]highest\", \"i\").test( t)) {\n    return \"\";\n  }\n  var tq = rx( \"^what were the (top|bottom) \\\\d+ (quarters|months|weeks|years) by (.+?)( in (fy\\\\s*)?(\\\\d{4}))?\\\\s*\\\\?*$\", \"i\").exec( t);\n  if( tq) {\n    var adj2 = {\n      quarters: \"quarterly\",\n      months: \"monthly\",\n      weeks: \"weekly\",\n      years: \"yearly\"\n    }[ tq[ 2].toLowerCase()];\n    return( \"Show \" + adj2 + \" \" + cleanMeasure( tq[ 3]) + \" trend\" + ( tq[ 6] ? \" for FY\" + tq[ 6] : \"\"));\n  }\n  return t;\n}\nfunction cleanFollowups( list) {\n  var out = [];\n  var seen = {};\n  if( ! list)\n  return out;\n  if( typeof list === \"string\") {\n    try {\n      list = JSON.parse( list);\n    }\n    catch( e) {\n      list = [ list];\n    }\n  }\n  if( !( list instanceof Array)) {\n    return out;\n  }\n  for( var i = 0; i < list.length && out.length < 3; i++) {\n    var item = list[ i];\n    var q = ( item && typeof item === \"object\") ? item.question : item;\n    var r = rewriteFollowup( q);\n    var key = r.toLowerCase();\n    if( r && ! seen[ key]) {\n      seen[ key] = true;\n      out.push( r);\n    }\n  }\n  return out;\n} /*\n IMPORTANT:\n Preserve child workflow follow-up wording exactly.\n Use these first before generated fallback questions.\n*/\nfunction preserveFollowups( list) {\n  var out = [];\n  var seen = {};\n  if( ! list)\n  return out;\n  if( typeof list === \"string\") {\n    try {\n      list = JSON.parse( list);\n    }\n    catch( e) {\n      list = [ list];\n    }\n  }\n  if( !( list instanceof Array)) {\n    return out;\n  }\n  for( var i = 0; i < list.length && out.length < 3; i++) {\n    var item = list[ i];\n    var q = ( item && typeof item === \"object\") ? item.question : item;\n    q = String( q || \"\").trim();\n    if( ! q)\n    continue;\n    var key = q.toLowerCase();\n    if( ! seen[ key]) {\n      seen[ key] = true;\n      out.push( q);\n    }\n  }\n  return out;\n}\nfunction clarifyOptions( blocks) {\n  var texts = [];\n  var lastQ = \"\";\n  for( var bi = 0; bi < blocks.length; bi++) {\n    var bb = blocks[ bi];\n    if( bb.type === \"chart\" || bb.type === \"table\") {\n      return null;\n    }\n    if( bb.type === \"paragraph\" || bb.type === \"heading\") {\n      var tx = String( bb.text).trim();\n      texts.push( tx);\n      if( tx.slice( - 1) === \"?\") {\n        lastQ = tx;\n      }\n    }\n    if( bb.type === \"bullets\") {\n      texts.push( bb.items.join( \" \"));\n    }\n  }\n  var all = texts.join( \" \");\n  if( ! lastQ && all.indexOf( \"?\") < 0) {\n    return null;\n  }\n  if( all.length > 600) {\n    return null;\n  }\n  if( rx( \"which (fiscal )?year|select a fiscal year|which period|full-year total|quarterly,? or monthly\", \"i\").test( all)) {\n    return [ \"Show full-year total for the current fiscal year\", \"Show quarterly breakdown for last fiscal year\", \"Show monthly breakdown for the current fiscal year\"];\n  }\n  var t = lastQ;\n  if( ! t) {\n    return null;\n  }\n  var m = rx( \"^(?:do you (?:mean|want)|would you like(?: to see)?|should i show)\\\\s+(.+?)\\\\?$\", \"i\").exec( t);\n  if( ! m) {\n    return null;\n  }\n  var body = m[ 1].replace( rx( \"\\\\([^)]*\\\\)\", \"g\"), \"\").split( \"#\").join( \"\").split( \"\\\"\").join( \"\");\n  var suffix = \"\";\n  var sm = rx( \"\\\\s+(for|in)\\\\s+(fy\\\\s*\\\\d{4}|the current (?:fiscal )?year|last (?:fiscal )?year|this (?:fiscal )?year)\\\\s*$\", \"i\").exec( body);\n  if( sm) {\n    suffix = \" \" + sm[ 1].toLowerCase() + \" \" + sm[ 2].replace( rx( \"^fy\\\\s*\", \"i\"), \"FY\");\n    body = body.slice( 0, sm.index);\n  }\n  var parts = body.split( rx( \",\\\\s*(?:or\\\\s+)?|\\\\s+or\\\\s+\", \"i\"));\n  var out = [];\n  for( var i = 0; i < parts.length && out.length < 3; i++) {\n    var p = parts[ i].replace( rx( \"^\\\\s*(a|an|the)\\\\s+\", \"i\"), \"\").replace( rx( \"\\\\s+\", \"g\"), \" \").trim();\n    if( p.length < 3) {\n      continue;\n    } out.push( \"Show \" + p + suffix);\n  }\n  return( out.length >= 2 ? out : null );\n}\nfunction currentFiscalYear() {\n  var d = new Date();\n  return( d.getMonth() >= 6 ? d.getFullYear() + 1 : d.getFullYear());\n}\nfunction firstMatch( text, pattern) {\n  var m = rx( pattern, \"i\").exec( text);\n  return m ? m : null;\n}\nfunction generateFollowups( question, parsed) {\n  var q = String( question || \"\").replace( rx( \"\\\\s+\", \"g\"), \" \").trim();\n  var lq = q.toLowerCase();\n  var cur = currentFiscalYear();\n  var y = null;\n  var m = firstMatch( q, \"fy\\\\s*(\\\\d{4})\");\n  if( ! m) {\n    m = firstMatch( q, \"\\\\b(20\\\\d{2})\\\\b\");\n  }\n  if( m) {\n    y = parseInt( m[ 1], 10);\n  } else if( rx( \"current (fiscal )?year|this (fiscal )?year|year to date|ytd\", \"i\").test( lq)) {\n    y = cur;\n  } else if( rx( \"last (fiscal )?year|previous (fiscal )?year\", \"i\").test( lq)) {\n    y = cur - 1;\n  }\n  if( ! y || y > cur || y < 2015) {\n    y = cur - 1;\n  }\n  var prev = y - 1;\n  var measure = \"revenue\";\n  if( rx( \"volume|meters|metres\", \"i\").test( lq)) {\n    measure = \"volume\";\n  } else if( rx( \"orders?\\\\b\", \"i\").test( lq)) {\n    measure = \"number of orders\";\n  } else if( rx( \"price\", \"i\").test( lq)) {\n    measure = \"average price per meter\";\n  }\n  var other = measure === \"revenue\" ? \"volume\" : \"revenue\";\n  var dims = [[ \"customer\", \"customers\"], [ \"countr\", \"countries\"], [ \"sub-brand|sub brand\", \"brands\"], [ \"parent brand\", \"parent brands\"], [ \"brand\", \"brands\"], [ \"region\", \"regions\"], [ \"sales ?person|salespeople|sales people\", \"sales persons\"], [ \"segment\", \"business segments\"], [ \"operating unit\", \"operating units\"], [ \"sales team\", \"sales teams\"], [ \"article\", \"articles\"], [ \"season\", \"seasons\"]];\n  var dim = null;\n  for( var i = 0; i < dims.length; i++) {\n    if( rx( dims[ i][ 0], \"i\").test( lq)) {\n      dim = dims[ i][ 1];\n      break;\n    }\n  }\n  var isWhy = rx( \"^why|\\\\bwhy\\\\b|reason|root cause|explain\", \"i\").test( lq);\n  var isTrend = rx( \"monthly|quarterly|trend|by month|by quarter|breakdown\", \"i\").test( lq);\n  var isRecords = rx( \"records|details|transactions|list of orders|show .* orders$\", \"i\").test( lq);\n  var entity = \"\";\n  var table = null;\n  var blocks = parsed.blocks || [];\n  for( i = 0; i < blocks.length; i++) {\n    if( blocks[ i].type === \"table\" && blocks[ i].rows.length) {\n      table = blocks[ i];\n      break;\n    }\n  }\n  if( isRecords) {\n    var em = firstMatch( q, \"^(?:show|list|give me|display)\\\\s+(?:all\\\\s+)?(.+?)\\\\s+(?:records|details|transactions)\");\n    if( em) {\n      entity = em[ 1].replace( rx( \"^(the|all)\\\\s+\", \"i\"), \"\").toUpperCase();\n    }\n  } else if( table && dim && ! rx( \"month|quarter|year|week\", \"i\").test( String( table.columns[ 0]))) {\n    entity = String( table.rows[ 0][ 0]);\n  }\n  var out = [];\n  var noData = parsed.status === \"empty\";\n  if( noData) {\n    out = [ \"What was total \" + measure + \" in FY\" + prev + \"?\", \"Show monthly \" + measure + \" trend for FY\" + prev, \"Top 5 customers by \" + measure + \" in FY\" + prev];\n  } else if( isWhy) {\n    out = [ \"Top 10 customers by revenue growth from FY\" + prev + \" to FY\" + y, \"Which brands lost volume in FY\" + y + \" compared with FY\" + prev + \" but protected revenue through higher selling prices?\", \"Compare monthly \" + measure + \" FY\" + prev + \" vs FY\" + y];\n  } else if( isRecords && entity) {\n    out = [ \"Show monthly revenue trend for \" + entity + \" in FY\" + y, \"Top 5 customers by revenue for \" + entity + \" in FY\" + y, \"Why did \" + entity + \" revenue change in FY\" + y + \" compared with FY\" + prev + \"?\"];\n  } else if( dim && entity) {\n    var kindWord = {\n      \"customers\": \"customer \",\n      \"brands\": \"brand \",\n      \"parent brands\": \"parent brand \",\n      \"countries\": \"country \",\n      \"regions\": \"region \",\n      \"sales persons\": \"sales person \",\n      \"business segments\": \"segment \",\n      \"operating units\": \"operating unit \",\n      \"sales teams\": \"sales team \",\n      \"articles\": \"article \",\n      \"seasons\": \"season \"\n    }[ dim] || \"\";\n    out = [ \"Top 5 \" + dim + \" by \" + measure + \" in FY\" + prev, \"Top 5 \" + dim + \" by \" + other + \" in FY\" + y, \"Show monthly \" + measure + \" trend for \" + kindWord + entity + \" in FY\" + y];\n  } else if( isTrend) {\n    var byQuarter = rx( \"quarter\", \"i\").test( lq) || ( table && rx( \"quarter\", \"i\").test( String( table.columns[ 0])));\n    var gran = byQuarter ? \"quarterly\" : \"monthly\";\n    var best = \"\";\n    if( table && table.rows.length) {\n      var mcol = 1;\n      for( var mc = 1; mc < table.columns.length; mc++) {\n        var cn = String( table.columns[ mc]).toLowerCase();\n        if(( measure === \"revenue\" && cn.indexOf( \"revenue\") >= 0) || ( measure === \"volume\" && cn.indexOf( \"volume\") >= 0) || ( measure === \"number of orders\" && cn.indexOf( \"order\") >= 0)) {\n          mcol = mc;\n          break;\n        }\n      }\n      var bestVal = null;\n      for( var br = 0; br < table.rows.length; br++) {\n        var bv = toNumber( table.rows[ br][ mcol]);\n        if( bv !== null && ( bestVal === null || bv > bestVal)) {\n          bestVal = bv;\n          best = String( table.rows[ br][ 0]).trim();\n        }\n      }\n    }\n    var bestLabel = \"\";\n    if( best) {\n      if( rx( \"^q[1-4]$\", \"i\").test( best)) {\n        bestLabel = best.toUpperCase() + \" FY\" + y;\n      } else if( rx( \"^[a-z]{3}-\\\\d{2}$\", \"i\").test( best)) {\n        bestLabel = best.toUpperCase();\n      }\n    } out = [ \"Compare \" + gran + \" \" + measure + \" FY\" + prev + \" vs FY\" + y, bestLabel ? \"Top 5 customers by \" + measure + \" in \" + bestLabel : \"Top 5 customers by \" + measure + \" in FY\" + y, byQuarter ? \"Show quarterly \" + other + \" trend for FY\" + y : \"Show quarterly \" + measure + \" trend for FY\" + y];\n  } else if( dim) {\n    out = [ \"Top 5 \" + dim + \" by \" + measure + \" in FY\" + prev, \"Top 5 \" + dim + \" by \" + other + \" in FY\" + y, \"Show monthly \" + measure + \" trend for FY\" + y];\n  } else {\n    out = [ \"Show monthly \" + measure + \" trend for FY\" + y, \"Top 5 customers by \" + measure + \" in FY\" + y, \"What was total \" + measure + \" in FY\" + prev + \"?\"];\n  }\n  var res = [];\n  var seen = {};\n  for( i = 0; i < out.length; i++) {\n    var t = out[ i].split( \"#\").join( \"\").split( \"\\\"\").join( \"\");\n    var k = t.toLowerCase().replace( rx( \"[?.]\", \"g\"), \"\").trim();\n    if( k === lq.replace( rx( \"[?.]\", \"g\"), \"\").trim() || seen[ k]) {\n      continue;\n    } seen[ k] = true;\n    res.push( t);\n  }\n  return res;\n} /* =========================================================\n   MAIN HTML PARSER\n   ========================================================= */\nfunction parseSalesResponse( html) {\n  html = String( html === null || html === undefined ? \"\" : html);\n  var blocks = [];\n  var followups = [];\n  var tagRe = rx( \"<(h2|h3|p|ul|table|div|script)\\\\b\", \"gi\");\n  var pos = 0;\n  var m;\n  while( true ) {\n    tagRe.lastIndex = pos;\n    m = tagRe.exec( html);\n    if( m === null ) {\n      break;\n    }\n    var tag = m[ 1].toLowerCase();\n    var start = m.index;\n    var prev = blocks.length ? blocks[ blocks.length - 1] : null;\n    if( tag === \"div\") {\n      var d = extractBalancedDiv( html, start);\n      pos = d.end;\n      var openEnd = d.text.indexOf( \">\");\n      var openTag = openEnd >= 0 ? d.text.slice( 0, openEnd + 1) : \"\";\n      var closeStart = d.text.toLowerCase().lastIndexOf( \"</div>\");\n      var inner = ( openEnd >= 0 && closeStart > openEnd) ? d.text.slice( openEnd + 1, closeStart) : \"\";\n      var dc = rx( \"data-chart\\\\s*=\\\\s*[\\\"']?(bar|column|donut|pie)\", \"i\").exec( openTag);\n      if( dc) {\n        var pairs = parseBarRows( d.text);\n        var ctype = dc[ 1].toLowerCase() === \"pie\" ? \"donut\" : dc[ 1].toLowerCase();\n        var ch = {\n          type: \"chart\",\n          chartType: ctype,\n          labels: [],\n          values: [],\n          displayValues: [],\n          measure: \"\"\n        };\n        for( var pi = 0; pi < pairs.length; pi++) {\n          ch.labels.push( pairs[ pi].label);\n          ch.displayValues.push( pairs[ pi].display);\n          ch.values.push( toNumber( pairs[ pi].display));\n        }\n        if( ch.labels.length) {\n          blocks.push( ch);\n        }\n      } else if( rx( \"<(h2|h3|p|ul|table)\\\\b|data-chart\", \"i\").test( inner)) {\n        html = html.slice( 0, start) + inner + html.slice( d.end);\n        pos = start;\n      } else if( rx( \"conic-gradient\", \"i\").test( d.text)) {\n        blocks.push( {\n          type: \"chart\",\n          chartType: \"donut\",\n          labels: [],\n          values: [],\n          displayValues: [],\n          measure: \"\"\n        });\n      } else if( rx( \"align-items:\\\\s*flex-end\", \"i\").test( d.text)) {\n        blocks.push( parseColumnChart( d.text));\n      } else if( rx( \"linear-gradient\\\\(90deg\", \"i\").test( d.text)) {\n        var barRows = parseBarRows( d.text);\n        if( barRows.length) {\n          var barChart = ( prev && prev.type === \"chart\" && prev.chartType === \"bar\") ? prev : null;\n          if( ! barChart) {\n            barChart = {\n              type: \"chart\",\n              chartType: \"bar\",\n              labels: [],\n              values: [],\n              displayValues: [],\n              measure: \"\"\n            };\n            blocks.push( barChart);\n          }\n          for( var br = 0; br < barRows.length; br++) {\n            barChart.labels.push( barRows[ br].label);\n            barChart.displayValues.push( barRows[ br].display);\n            barChart.values.push( toNumber( barRows[ br].display));\n          }\n        }\n      } else {\n        var dt = cleanText( d.text);\n        var looksLikeDataContainer = ( rx( \"\\\\$\\\\s*[\\\\d,.]+|PKR\\\\s*[\\\\d,.]+|USD\\\\s*[\\\\d,.]+|\\\\b\\\\d+(?:\\\\.\\\\d+)?%\\\\b\", \"i\").test( dt) && dt.length > 40);\n        if( dt && ! looksLikeDataContainer) {\n          blocks.push( {\n            type: \"paragraph\",\n            text: dt\n          });\n        }\n      }\n      continue;\n    }\n    var closeTag = \"</\" + tag + \">\";\n    var closeAt = html.toLowerCase().indexOf( closeTag, start);\n    var end = closeAt >= 0 ? closeAt + closeTag.length : html.length;\n    var chunk = html.slice( start, end);\n    pos = end;\n    if( tag === \"h2\" || tag === \"h3\") {\n      var ht = cleanText( chunk);\n      if( ht) {\n        blocks.push( {\n          type: \"heading\",\n          level: tag === \"h2\" ? 2 : 3,\n          text: ht\n        });\n      }\n    } else if( tag === \"p\") {\n      var pt = cleanText( chunk);\n      if( pt) {\n        blocks.push( {\n          type: \"paragraph\",\n          text: pt\n        });\n      }\n    } else if( tag === \"ul\") {\n      if( prev && prev.type === \"chart\" && prev.chartType === \"donut\" && ! prev.labels.length) {\n        var lg = parseDonutLegend( chunk);\n        prev.labels = lg.labels;\n        prev.values = lg.values;\n        prev.displayValues = lg.displayValues;\n      } else {\n        var items = [];\n        eachMatch( chunk, \"<li\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/li>\", \"gi\", function( li) {\n          var t = cleanText( li[ 1]);\n          if( t) {\n            items.push( t);\n          }\n        });\n        if( items.length) {\n          blocks.push( {\n            type: \"bullets\",\n            items: items\n          });\n        }\n      }\n    } else if( tag === \"table\") {\n      blocks.push( parseTable( chunk));\n    } else if( tag === \"script\") {\n      var q = rx( \"\\\"question\\\"\\\\s*:\\\\s*\\\"((?:[^\\\"\\\\\\\\]|\\\\\\\\.)*)\\\"\", \"i\").exec( chunk);\n      if( q) {\n        followups.push( q[ 1].replace( rx( \"\\\\\\\\\\\"\", \"g\"), \"\\\"\"));\n      }\n    }\n  }\n  if( ! blocks.length && cleanText( html)) {\n    blocks.push( {\n      type: \"paragraph\",\n      text: cleanText( html)\n    });\n  }\n  var wasEmpty = ! blocks.length;\n  if( wasEmpty) {\n    blocks.push( {\n      type: \"paragraph\",\n      text: \"No matching data found.\"\n    });\n  }\n  for( var i = 0; i < blocks.length; i++) {\n    var b = blocks[ i];\n    if( b.type !== \"chart\") {\n      continue;\n    }\n    var tbl = nextTableAfter( blocks, i);\n    if( b.chartType === \"column\" && b.heights) {\n      fillColumnChartValues( b, tbl);\n      delete b.heights;\n    } else {\n      fillMeasureName( b, tbl);\n    }\n  }\n  var emptyCell = rx( \"^\\\\s*(?:-|--|\\u2013|\\u2014|null|n/a|na|none)?\\\\s*$\", \"i\");\n  for( i = 0; i < blocks.length; i++) {\n    var cb = blocks[ i];\n    if( cb.type === \"chart\") {\n      var nl = [];\n      var nv = [];\n      var nd = [];\n      for( var ci = 0; ci < cb.labels.length; ci++) {\n        if( emptyCell.test( String( cb.labels[ ci])) || cb.values[ ci] === null ) {\n          continue;\n        } nl.push( cb.labels[ ci]);\n        nv.push( cb.values[ ci]);\n        nd.push( cb.displayValues[ ci]);\n      } cb.labels = nl;\n      cb.values = nv;\n      cb.displayValues = nd;\n    } else if( cb.type === \"table\") {\n      var helperCol = rx( \"^(sort ?key|sort ?order|sort|order ?key|rn|row ?num(ber)?|seq|mnth_dt|period ?start)$\", \"i\");\n      for( var hc = cb.columns.length - 1; hc >= 0; hc--) {\n        if( helperCol.test( String( cb.columns[ hc]).trim())) {\n          cb.columns.splice( hc, 1);\n          for( var hr = 0; hr < cb.rows.length; hr++) {\n            cb.rows[ hr].splice( hc, 1);\n          }\n        }\n      } cb.columnCount = cb.columns.length;\n      var goodRows = [];\n      for( var ri = 0; ri < cb.rows.length; ri++) {\n        var rowIsEmpty = true;\n        for( var cc = 0; cc < cb.rows[ ri].length; cc++) {\n          if( ! emptyCell.test( String( cb.rows[ ri][ cc]))) {\n            rowIsEmpty = false;\n            break;\n          }\n        }\n        if( ! rowIsEmpty) {\n          goodRows.push( cb.rows[ ri]);\n        }\n      } cb.rows = goodRows;\n      cb.rowCount = cb.rows.length;\n    }\n  }\n  var kept = [];\n  var noDataRe = rx( \"no matching data found\", \"i\");\n  var hasRealData = false;\n  var saysNoData = false;\n  for( i = 0; i < blocks.length; i++) {\n    var bk = blocks[ i];\n    if( bk.type === \"chart\" && bk.labels.length < 2) {\n      continue;\n    }\n    if( bk.type === \"table\") {\n      var realRows = [];\n      for( var rr = 0; rr < bk.rows.length; rr++) {\n        if( ! noDataRe.test( bk.rows[ rr].join( \" \"))) {\n          realRows.push( bk.rows[ rr]);\n        }\n      }\n      if( ! realRows.length) {\n        saysNoData = true;\n        continue;\n      } bk.rows = realRows;\n      bk.rowCount = realRows.length;\n    }\n    if( bk.type === \"chart\" || bk.type === \"table\") {\n      hasRealData = true;\n    }\n    if(( bk.type === \"paragraph\" || bk.type === \"heading\") && noDataRe.test( bk.text)) {\n      saysNoData = true;\n    }\n    if( bk.type === \"bullets\" && noDataRe.test( bk.items.join( \" \"))) {\n      saysNoData = true;\n    } kept.push( bk);\n  } blocks = kept;\n  if( saysNoData && ! hasRealData) {\n    blocks = [\n      {\n        type: \"paragraph\",\n        text: \"No matching data found.\"\n      }\n    ];\n    wasEmpty = true;\n  } blocks = ensureStructure( blocks);\n  for( i = 0; i < blocks.length; i++) {\n    if( blocks[ i].type === \"chart\") {\n      scaleChart( blocks[ i]);\n    }\n  }\n  var titled = [];\n  var genericTableHeading = rx( \"^(executive summary|detailed results|business highlights|follow-up questions|what to verify)$\", \"i\");\n  for( i = 0; i < blocks.length; i++) {\n    var tb = blocks[ i];\n    var pv = titled.length ? titled[ titled.length - 1] : null;\n    if( tb.type === \"table\" && pv && pv.type === \"heading\" && pv.level === 3 && ! genericTableHeading.test( String( pv.text).trim())) {\n      tb.title = pv.text;\n      titled.pop();\n    } else if( tb.type === \"table\") {\n      tb.title = \"\";\n    } titled.push( tb);\n  } blocks = titled;\n  var mainTitle = \"\";\n  for( i = 0; i < blocks.length; i++) {\n    if( blocks[ i].type === \"heading\" && blocks[ i].level === 2) {\n      mainTitle = blocks[ i].text;\n      break;\n    }\n  }\n  var genericH = rx( \"^(executive summary|detailed results|business highlights|follow-up questions|what to verify)$\", \"i\");\n  var section = \"\";\n  for( i = 0; i < blocks.length; i++) {\n    var wb = blocks[ i];\n    if( wb.type === \"heading\" && wb.level === 3 && ! genericH.test( wb.text)) {\n      section = wb.text;\n    }\n    if( wb.type === \"table\" && ! wb.title) {\n      wb.title = section || mainTitle || \"Details\";\n    }\n    if( wb.type === \"chart\") {\n      var nextT = nextTableAfter( blocks, i);\n      var dimName = ( nextT && nextT.columns.length) ? String( nextT.columns[ 0]) : \"\";\n      var meas = String( wb.measure || \"\").split( \", in \")[ 0];\n      wb.title = ( meas && dimName) ? meas + \" by \" + dimName : ( section || mainTitle || \"Chart\");\n    }\n  }\n  var title = \"\";\n  for( i = 0; i < blocks.length; i++) {\n    if( blocks[ i].type === \"heading\" && blocks[ i].level === 2) {\n      title = blocks[ i].text;\n      break;\n    }\n  }\n  if( ! title) {\n    for( i = 0; i < blocks.length; i++) {\n      if( blocks[ i].type === \"heading\") {\n        title = blocks[ i].text;\n        break;\n      }\n    }\n  }\n  var parts = [];\n  var tables = [];\n  var charts = [];\n  for( i = 0; i < blocks.length; i++) {\n    b = blocks[ i];\n    if( b.type === \"heading\" || b.type === \"paragraph\") {\n      parts.push( b.text);\n    } else if( b.type === \"bullets\") {\n      parts.push( b.items.join( \"; \"));\n    } else if( b.type === \"table\") {\n      var firstCol = [];\n      for( var r = 0; r < b.rows.length && r < 15; r++) {\n        firstCol.push( b.rows[ r][ 0]);\n      } parts.push( \"Table columns: \" + b.columns.join( \", \") + \". Rows: \" + firstCol.join( \", \"));\n      tables.push( {\n        columnCount: b.columnCount,\n        rowCount: b.rowCount\n      });\n    } else if( b.type === \"chart\") {\n      parts.push( b.chartType + \" chart of \" + ( b.measure || \"values\") + \" by \" + b.labels.slice( 0, 15).join( \", \"));\n      charts.push( {\n        chartType: b.chartType,\n        points: b.labels.length\n      });\n    }\n  }\n  var layout = [];\n  var buf = [];\n  function flushText() {\n    if( buf.length) {\n      layout.push( {\n        type: \"text\",\n        markdown: buf.join( \"\\n\\n\")\n      });\n      buf = [];\n    }\n  }\n  for( i = 0; i < blocks.length; i++) {\n    var lb = blocks[ i];\n    if( lb.type === \"heading\") {\n      buf.push(( lb.level === 2 ? \"## \" : \"### \") + lb.text);\n    } else if( lb.type === \"paragraph\") {\n      buf.push( lb.text);\n    } else if( lb.type === \"bullets\") {\n      buf.push( \"- \" + lb.items.join( \"\\n- \"));\n    } else if( lb.type === \"chart\") {\n      flushText();\n      layout.push( {\n        type: \"chart\",\n        title: lb.title,\n        chartType: lb.chartType,\n        labels: lb.labels,\n        values: lb.values,\n        displayValues: lb.displayValues,\n        measure: lb.measure\n      });\n    } else if( lb.type === \"table\") {\n      flushText();\n      layout.push( {\n        type: \"table\",\n        title: lb.title,\n        columns: lb.columns,\n        rows: lb.rows,\n        columnCount: lb.columnCount,\n        rowCount: lb.rowCount\n      });\n    }\n  } flushText();\n  return {\n    layout: layout,\n    status: wasEmpty ? \"empty\" : \"ok\",\n    title: title,\n    blocks: blocks,\n    followups: followups,\n    summaryText: parts.join( \"\\n\").slice( 0, 3000),\n    checks: {\n      tables: tables,\n      charts: charts\n    }\n  };\n} /* =========================================================\n   EXECUTION\n   ========================================================= */\nvar salesHtml = $context.$nodes.SALES_ANALYTICS_WORKFLOW.$output.output;\nvar childFollowups = $context.$nodes.SALES_ANALYTICS_WORKFLOW.$output.followUpQuestions;\nvar parsedAnswer = parseSalesResponse( salesHtml);\nvar clarify = clarifyOptions( parsedAnswer.blocks);\nvar userQuestion = \"\";\ntry {\n  userQuestion = String( $context.$nodes.REWRITE_QUESTION.$output || \"\");\n}\ncatch( e1) {\n  userQuestion = \"\";\n}\nif( ! userQuestion || userQuestion === \"undefined\" || userQuestion === \"null\") {\n  try {\n    userQuestion = String( $context.$system.$inputMessage || \"\");\n  }\n  catch( e2) {\n    userQuestion = \"\";\n  }\n}\nvar generated = generateFollowups( userQuestion, parsedAnswer);\n/*\n IMPORTANT UPDATED PRIORITY:\n\n 1. Clarification options\n 2. Original Sales Analytics Workflow follow-ups\n 3. Generated fallback follow-ups\n*/\nvar originalFollowups = preserveFollowups( childFollowups);\nparsedAnswer.followups = clarify ? clarify : ( originalFollowups.length ? originalFollowups : generated);\nvar hasWidgets = false;\nfor( var si = 0; si < parsedAnswer.blocks.length; si++) {\n  var sbk = parsedAnswer.blocks[ si];\n  if( sbk.type === \"chart\" || sbk.type === \"table\") {\n    hasWidgets = true;\n  }\n} /* =========================================================\n   SIMPLE NON-WIDGET ANSWERS\n   ========================================================= */\nif( ! hasWidgets && ! clarify && parsedAnswer.blocks.length <= 4) {\n  var hasHeading2 = false;\n  for( var hi2 = 0; hi2 < parsedAnswer.blocks.length; hi2++) {\n    if( parsedAnswer.blocks[ hi2].type === \"heading\") {\n      hasHeading2 = true;\n    }\n  }\n  if( ! hasHeading2) {\n    for( hi2 = 0; hi2 < parsedAnswer.blocks.length; hi2++) {\n      if( parsedAnswer.blocks[ hi2].type === \"paragraph\") {\n        parsedAnswer.blocks[ hi2] = {\n          type: \"heading\",\n          level: 3,\n          text: parsedAnswer.blocks[ hi2].text\n        };\n        break;\n      }\n    }\n  }\n}\nvar mdLines = [];\nvar seenText = {};\nfor( si = 0; si < parsedAnswer.blocks.length && ! hasWidgets; si++) {\n  var sb = parsedAnswer.blocks[ si];\n  var line = \"\";\n  if( sb.type === \"heading\") {\n    line = ( sb.level === 2 ? \"## \" : \"### \") + sb.text;\n  } else if( sb.type === \"paragraph\") {\n    line = sb.text;\n  } else if( sb.type === \"bullets\") {\n    line = \"- \" + sb.items.join( \"\\n- \");\n  }\n  var key = String( sb.text || ( sb.items || []).join( \"|\")).toLowerCase();\n  if( line && ! seenText[ key]) {\n    seenText[ key] = true;\n    mdLines.push( line);\n  }\n} parsedAnswer.answerText = hasWidgets ? \"\" : mdLines.join( \"\\n\\n\");\nif( ! hasWidgets) {\n  parsedAnswer.blocks = [];\n} /* =========================================================\n   MARKDOWN GENERATION\n   ========================================================= */\nfunction mdCell( v) {\n  return String( v === null || v === undefined ? \"\" : v).split( \"|\").join( \"/\").replace( rx( \"\\\\s+\", \"g\"), \" \").trim();\n}\nvar md = [];\nif( parsedAnswer.answerText) {\n  md.push( parsedAnswer.answerText);\n} else {\n  var lay = parsedAnswer.layout || [];\n  for( var li = 0; li < lay.length; li++) {\n    var it = lay[ li];\n    if( it.type === \"text\") {\n      md.push( it.markdown);\n    } else if( it.type === \"chart\") {\n      var kind = it.chartType === \"donut\" ? \"pie\" : ( it.chartType === \"column\" ? \"bar\" : it.chartType);\n      md.push( \"Chart (\" + kind + \"): \" + it.title);\n    } else if( it.type === \"table\") {\n      if( it.title && md.join( \"\\n\").indexOf( it.title) < 0) {\n        md.push( \"**\" + it.title + \"**\");\n      }\n      var head = \"| \" + it.columns.map( mdCell).join( \" | \") + \" |\";\n      var sep = \"|\" + it.columns.map( function() {\n        return \"---\";\n      }).join( \"|\") + \"|\";\n      var body = it.rows.map( function( r) {\n        return( \"| \" + r.map( mdCell).join( \" | \") + \" |\");\n      }).join( \"\\n\");\n      md.push( head + \"\\n\" + sep + ( body ? \"\\n\" + body : \"\"));\n    }\n  }\n} /*\n IMPORTANT:\n Do NOT add follow-up questions into markdown.\n This prevents plain-text duplication.\n\n Follow-ups remain only in:\n parsedAnswer.followups\n and parsedAnswer.order\n*/ parsedAnswer.markdown = md.join( \"\\n\\n\");\n/* =========================================================\n   AUTHORITATIVE ORDER\n   ========================================================= */\nvar steps = [];\nif( parsedAnswer.answerText) {\n  steps.push( \"text: the answer\");\n} else {\n  var lay2 = parsedAnswer.layout || [];\n  for( var oi = 0; oi < lay2.length; oi++) {\n    var o = lay2[ oi];\n    if( o.type === \"text\") {\n      var heads = [];\n      o.markdown.split( \"\\n\").forEach( function( ln) {\n        if( ln.indexOf( \"#\") === 0) {\n          heads.push( ln.replace( rx( \"^#+\\\\s*\"), \"\"));\n        }\n      });\n      steps.push( \"text: \" + ( heads.length ? heads.join( \" + \") : \"paragraph\"));\n    } else if( o.type === \"chart\") {\n      steps.push( \"chart widget: \" + o.title);\n    } else if( o.type === \"table\") {\n      steps.push( \"table widget: \" + o.title);\n    }\n  }\n}\nif( parsedAnswer.followups && parsedAnswer.followups.length) {\n  steps.push( \"Follow-up Questions list\");\n} parsedAnswer.order = steps.map( function( st, k) {\n  return(( k + 1) + \". \" + st);\n}).join( \"  ->  \");\nreturn parsedAnswer;"
+          },
+          "diagram": {
+            "x": 5705.9596756413,
+            "y": 5887.27442023886
+          },
+          "outcomes": {
+            "success": "1790684389869"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "1790684389869",
+          "code": "SET_FOLLOWUP",
+          "type": "SET_FIELDS",
+          "metadata": {
+            "name": "set followup"
+          },
+          "diagram": {
+            "x": 5399.470166390379,
+            "y": 5983.976527225256
+          },
+          "outcomes": {
+            "success": "1790158381375"
+          },
+          "inputs": [
+            {
+              "id": "1790684389869_Followup",
+              "name": "Followup",
+              "value": "   {{$context.$nodes.SALES_ANALYTICS_WORKFLOW.$output.followUpQuestions}}"
+            }
+          ]
+        },
+        {
+          "id": "1790158381375",
+          "code": "FINAL_RESPONSE",
+          "type": "LLM",
+          "metadata": {
+            "name": "final response",
+            "chatHistoryEnabled": true
+          },
+          "diagram": {
+            "x": 5474.7367459478255,
+            "y": 6112.174587612429
+          },
+          "outcomes": {
+            "success": "end"
+          },
+          "inputs": [
+            {
+              "id": "1790158381375_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1790158381375_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "Prepare the final user-facing Sales Analytics presentation.\n\nPREPARED ANSWER:\n{{$context.$nodes.PARSE_SALES_RESPONSE.$output}}\n\nUse the \"markdown\" field as the authoritative visible content.\nUse the \"order\" field as the authoritative rendering sequence.\nUse the \"followups\" field for clickable follow-up actions.\n\nDo not analyze, summarize, paraphrase, recalculate, add, remove, or reorder business content.\n\nRender tables, charts, text, and follow-up actions according to the App Experience Instructions.\n\nReturn only the final native App Experience response."
+            }
+          ],
+          "aiAppOutputSpecification": {
+            "dataDisplay": {
+              "layouts": [
+                "ORA_LAYOUT_CHART",
+                "ORA_LAYOUT_MESSAGES_LIST",
+                "ORA_LAYOUT_MULTIRECORD"
+              ],
+              "customNotes": "FOLLOW-UP QUESTIONS\n\nUse PREPARED ANSWER.followups for the Messages List.\n\n- Create exactly one Messages List if followups are present.\n- Title = \"Follow-up Questions\"\n- Description = empty\n- Preserve exact wording and order\n- Each item invokes:\n\nora.Invoke(\"action3\", {\n  \"question\": \"<exact question text>\"\n})\n\n- Do not create follow-up questions from markdown.\n- Do not show follow-up questions as plain text.\n- Do not generate new follow-up questions.",
+              "enableActions": false
+            }
+          },
+          "outputSpecification": ""
+        },
+        {
+          "id": "1790680479233",
+          "code": "STARTER_DISPLAY",
+          "type": "LLM",
+          "metadata": {
+            "name": "starter display"
+          },
+          "diagram": {
+            "x": 4991.205665585103,
+            "y": 5642.932358300622
+          },
+          "outcomes": {
+            "success": "end"
+          },
+          "inputs": [
+            {
+              "id": "1790680479233_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "Create the Sales Analytics quick-question panel.\n\nLATEST FOLLOW-UP QUESTIONS (may be empty):\n{{$context.$variables.Followup}}\n\nSTARTER QUESTIONS:\n📅 Select a fiscal year to explore\n📊 Browse sales by fiscal period\n📈 View sales for a specific fiscal year\n\nWHICH LIST TO SHOW:\n\n- If LATEST FOLLOW-UP QUESTIONS contains one or more real questions, show ONLY those follow-up questions.\n- It may arrive as a JSON array of {\"question\": \"...\"} objects or as a list of strings. Use only the question text.\n- Treat it as empty if it is blank, null, undefined, \"[]\", or contains only template placeholders.\n- If it is empty, show ONLY the three STARTER QUESTIONS.\n- Never mix the two lists.\n- Never invent, rewrite, paraphrase, number, or reorder questions.\n\nITEM DISPLAY:\n\nStarter questions (they already start with an emoji):\n- 📅 Select a fiscal year to explore\n  description: Pick a year and see revenue, orders and volume\n- 📊 Browse sales by fiscal period\n  description: Drill into quarters and months\n- 📈 View sales for a specific fiscal year\n  description: Full-year performance at a glance\n\nFollow-up questions:\n- title = 💡 + one space + the exact question\n- no description\n\nCLICK BEHAVIOR:\n\nEvery item must be clickable and invoke:\n\nora.Invoke(\"action3\", {\n  \"question\": \"<exact question>\"\n})\n\nFor starter questions, send the exact text including its emoji.\nFor follow-up questions, send the exact question WITHOUT the 💡 prefix.\n\nDO NOT SHOW:\n- debug or runtime context values\n- OraMessageHint, OraAction, OraActionPayload, input message, or app context\n- JSON, IDs, or workflow details\n- headings such as \"Follow-up Questions\" or \"Suggested Questions\"\n- KPI cards, charts, tables, or explanations\n\nReturn only the clickable question list."
+            }
+          ],
+          "aiAppOutputSpecification": {
+            "dataDisplay": {
+              "customNotes": "Render ONE compact, colorful, clickable messageListWidget.\n\nLOOK AND FEEL:\n- Card-style list items with comfortable spacing.\n- One item per question.\n- Item title = question text (emoji included).\n- Item description = the one-line description when supplied; otherwise none.\n- If the widget supports an accent color per item, use in order:\n  1. Denim Blue #2563EB\n  2. Teal #0D9488\n  3. Violet #7C3AED\n  then repeat.\n- No numbering, no badges, no timestamps, no heading, no helper text.\n\nCLICK:\nEach item invokes:\nora.Invoke(\"action3\", { \"question\": \"<exact question>\" })\nFollow-up items send the question without the 💡 prefix.\n\nNever show debug values, raw context, or JSON.",
+              "enableActions": true,
+              "layouts": [
+                "ORA_LAYOUT_MESSAGES_LIST"
+              ]
+            }
+          }
+        },
+        {
+          "id": "1790229220140",
+          "code": "DATE_YEAR_CONTEXT",
+          "type": "CODE",
+          "metadata": {
+            "name": "date year context",
+            "sourceCode": "const currentDate = $context.$system.$currentDate;\n\nconst today = new Date(currentDate + \"T00:00:00Z\");\n\nconst year = today.getUTCFullYear();\nconst month = today.getUTCMonth() + 1;\n\n// Fiscal Year: Jul-Jun\nconst fiscalYear = month >= 7 ? year + 1 : year;\n\n// Fiscal Quarter:\n// Jul-Sep = Q1\n// Oct-Dec = Q2\n// Jan-Mar = Q3\n// Apr-Jun = Q4\nlet fiscalQuarter;\n\nif (month >= 7 && month <= 9) {\n  fiscalQuarter = 1;\n} else if (month >= 10 && month <= 12) {\n  fiscalQuarter = 2;\n} else if (month >= 1 && month <= 3) {\n  fiscalQuarter = 3;\n} else {\n  fiscalQuarter = 4;\n}\n\nconst monthNames = [\n  \"January\",\n  \"February\",\n  \"March\",\n  \"April\",\n  \"May\",\n  \"June\",\n  \"July\",\n  \"August\",\n  \"September\",\n  \"October\",\n  \"November\",\n  \"December\"\n];\n\nconst monthName = monthNames[month - 1];\n\nconst dashboardQuery =\n  'SELECT \\'This Week\\' AS \"Period\", ' +\n  'ROUND(NVL(SUM(\"Revenue (USD)\"),0),2) AS \"Revenue (USD)\", ' +\n  'ROUND(NVL(SUM(\"Revenue (PKR)\"),0),2) AS \"Revenue (PKR)\", ' +\n  'COUNT(DISTINCT \"Sales Order#\") AS \"Orders\", ' +\n  'ROUND(NVL(SUM(\"Volume (Meters)\"),0),2) AS \"Volume (Meters)\" ' +\n  'FROM sales_dispatch_mv@prod ' +\n  'WHERE \"TRX_DATE\" >= TRUNC(SYSDATE,\\'IW\\') ' +\n  'AND \"TRX_DATE\" < TRUNC(SYSDATE)+1 ' +\n\n  'UNION ALL ' +\n\n  'SELECT \\'This Month\\' AS \"Period\", ' +\n  'ROUND(NVL(SUM(\"Revenue (USD)\"),0),2) AS \"Revenue (USD)\", ' +\n  'ROUND(NVL(SUM(\"Revenue (PKR)\"),0),2) AS \"Revenue (PKR)\", ' +\n  'COUNT(DISTINCT \"Sales Order#\") AS \"Orders\", ' +\n  'ROUND(NVL(SUM(\"Volume (Meters)\"),0),2) AS \"Volume (Meters)\" ' +\n  'FROM sales_dispatch_mv@prod ' +\n  'WHERE \"TRX_DATE\" >= TRUNC(SYSDATE,\\'MM\\') ' +\n  'AND \"TRX_DATE\" < TRUNC(SYSDATE)+1 ' +\n\n  'UNION ALL ' +\n\n  'SELECT \\'This Quarter\\' AS \"Period\", ' +\n  'ROUND(NVL(SUM(\"Revenue (USD)\"),0),2) AS \"Revenue (USD)\", ' +\n  'ROUND(NVL(SUM(\"Revenue (PKR)\"),0),2) AS \"Revenue (PKR)\", ' +\n  'COUNT(DISTINCT \"Sales Order#\") AS \"Orders\", ' +\n  'ROUND(NVL(SUM(\"Volume (Meters)\"),0),2) AS \"Volume (Meters)\" ' +\n  'FROM sales_dispatch_mv@prod ' +\n  'WHERE \"Fiscal Year\" = ' + fiscalYear + ' ' +\n  'AND \"Quarter\" = ' + fiscalQuarter + ' ' +\n\n  'UNION ALL ' +\n\n  'SELECT \\'This Fiscal Year\\' AS \"Period\", ' +\n  'ROUND(NVL(SUM(\"Revenue (USD)\"),0),2) AS \"Revenue (USD)\", ' +\n  'ROUND(NVL(SUM(\"Revenue (PKR)\"),0),2) AS \"Revenue (PKR)\", ' +\n  'COUNT(DISTINCT \"Sales Order#\") AS \"Orders\", ' +\n  'ROUND(NVL(SUM(\"Volume (Meters)\"),0),2) AS \"Volume (Meters)\" ' +\n  'FROM sales_dispatch_mv@prod ' +\n  'WHERE \"Fiscal Year\" = ' + fiscalYear;\n\nconst topCustomersQuery =\n  'SELECT \"Customer\", ' +\n  'ROUND(NVL(SUM(\"Revenue (USD)\"),0),2) AS \"Revenue (USD)\" ' +\n  'FROM sales_dispatch_mv@prod ' +\n  'WHERE \"Fiscal Year\" = ' + fiscalYear + ' ' +\n  'GROUP BY \"Customer\" ' +\n  'ORDER BY \"Revenue (USD)\" DESC ' +\n  'FETCH FIRST 5 ROWS ONLY';\n\nreturn {\n  currentDate: currentDate,\n  calendarYear: year,\n  monthNumber: month,\n  monthName: monthName,\n  fiscalYear: fiscalYear,\n  fiscalQuarter: fiscalQuarter,\n  dashboardQuery: dashboardQuery,\n  topCustomersQuery: topCustomersQuery\n};",
+            "returnType": "object"
+          },
+          "diagram": {
+            "x": 7121.127715197851,
+            "y": 4990.477381006001
+          },
+          "outcomes": {
+            "success": "1790233695074"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "1790233695074",
+          "code": "DASHBOARD_SALES_QUERY",
+          "type": "EXTERNAL_REST",
+          "metadata": {
+            "name": "dashboard sales query",
+            "externalRestToolCode": "SALES_QUERY_EXECUTOR_V2",
+            "functionName": "executeSalesQuery"
+          },
+          "diagram": {
+            "x": 7121.127715197851,
+            "y": 5212.477381006001
+          },
+          "outcomes": {
+            "success": "1790239167575"
+          },
+          "inputs": [
+            {
+              "id": "1790233695074_query",
+              "name": "query",
+              "type": "string",
+              "value": "{{$context.$nodes.DATE_YEAR_CONTEXT.$output.result.dashboardQuery}}"
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"output\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"response\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"status\": {\n              \"type\": \"string\"\n            },\n            \"columns\": {\n              \"type\": \"array\",\n              \"items\": {\n                \"type\": \"string\"\n              }\n            },\n            \"rows\": {\n              \"type\": \"array\",\n              \"items\": {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"Period\": {\n                    \"type\": \"string\"\n                  },\n                  \"Revenue (USD)\": {\n                    \"type\": \"number\"\n                  },\n                  \"Revenue (PKR)\": {\n                    \"type\": \"number\"\n                  },\n                  \"Orders\": {\n                    \"type\": \"integer\"\n                  },\n                  \"Volume (Meters)\": {\n                    \"type\": \"number\"\n                  }\n                },\n                \"required\": [\n                  \"Period\",\n                  \"Revenue (USD)\",\n                  \"Revenue (PKR)\",\n                  \"Orders\",\n                  \"Volume (Meters)\"\n                ]\n              }\n            },\n            \"row_count\": {\n              \"type\": \"integer\"\n            }\n          },\n          \"required\": [\n            \"status\",\n            \"columns\",\n            \"rows\",\n            \"row_count\"\n          ]\n        },\n        \"responseStatus\": {\n          \"type\": \"integer\"\n        }\n      },\n      \"required\": [\n        \"response\",\n        \"responseStatus\"\n      ]\n    }\n  },\n  \"required\": [\n    \"output\"\n  ]\n}"
+        },
+        {
+          "id": "1790239167575",
+          "code": "TOP_CUSTOMERS_QUERY",
+          "type": "EXTERNAL_REST",
+          "metadata": {
+            "name": "TOP_CUSTOMERS_QUERY",
+            "externalRestToolCode": "SALES_QUERY_EXECUTOR_V2",
+            "functionName": "executeSalesQuery"
+          },
+          "diagram": {
+            "x": 7121.127715197851,
+            "y": 5434.477381006001
+          },
+          "outcomes": {
+            "success": "1790225404824"
+          },
+          "inputs": [
+            {
+              "id": "1790239167575_query",
+              "name": "query",
+              "type": "string",
+              "value": "{{$context.$nodes.DATE_YEAR_CONTEXT.$output.result.topCustomersQuery}}"
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"output\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"response\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"status\": {\n              \"type\": \"string\"\n            },\n            \"columns\": {\n              \"type\": \"array\",\n              \"items\": {\n                \"type\": \"string\"\n              }\n            },\n            \"rows\": {\n              \"type\": \"array\",\n              \"items\": {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"Customer\": {\n                    \"type\": \"string\"\n                  },\n                  \"Revenue (USD)\": {\n                    \"type\": \"number\"\n                  }\n                }\n              }\n            },\n            \"row_count\": {\n              \"type\": \"integer\"\n            }\n          }\n        },\n        \"responseStatus\": {\n          \"type\": \"integer\"\n        }\n      }\n    }\n  }\n}"
+        },
+        {
+          "id": "1790225404824",
+          "code": "SALES_KPI_WIDGET",
+          "type": "LLM",
+          "metadata": {
+            "name": "Sales KPI Widget"
+          },
+          "diagram": {
+            "x": 7121.127715197851,
+            "y": 5656.477381006001
+          },
+          "outcomes": {
+            "success": "end"
+          },
+          "inputs": [
+            {
+              "id": "1790225404824_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "Create the initial Sales dashboard using the two supplied datasets.\n\nKPI DATA:\n{{$context.$nodes.DASHBOARD_SALES_QUERY.$output.rows}}\n\nTOP CUSTOMERS DATA:\n{{$context.$nodes.TOP_CUSTOMERS_QUERY.$output.rows}}\n\nDATE CONTEXT:\n{{$context.$nodes.DATE_YEAR_CONTEXT.$output.result}}\n\nCreate two clearly separated dashboard areas.\n\nAREA 1: SALES KPI DASHBOARD (MULTI-CARD)\n\nCreate exactly four KPI cards in this order:\n\n1. This Week\n2. Current Month\n3. Current Fiscal Quarter\n4. Current Fiscal Year\n\nUse dynamic display titles:\n\n- Week: This Week\n- Month: abbreviated current month plus calendar year, for example SEP 2026\n- Quarter: Q + fiscal quarter + FY + fiscal year, for example Q1 FY2027\n- Fiscal Year: FY + previous year + \"-\" + fiscal year, for example FY 2026-2027\n\nMap rows by Period:\n\n- This Week\n- This Month\n- This Quarter\n- This Fiscal Year\n\nEach KPI card must show exactly:\n\n- Revenue (USD)\n- Revenue (PKR)\n- Orders\n- Volume (Meters)\n\nAREA 2: TOP 5 CUSTOMERS\n\nCreate a compact ranked customer list using TOP CUSTOMERS DATA.\n\nShow exactly:\n\n- Customer\n- Revenue (USD)\n\nKeep customers in the exact descending order returned by the query.\n\nDATA RULES:\n\n- Use only supplied data.\n- Do not calculate, estimate, infer, or invent values.\n- Do not mix data between reporting periods.\n- Do not use sample or placeholder customer names.\n- Preserve customer names exactly as returned.\n- Do not add additional KPIs.\n\nDISPLAY RULES:\n\n- Show the KPI dashboard first in a card gallery.\n- Show Top 5 Customers as a separate visual area after the KPI dashboard.\n- Keep the overall layout compact.\n- Use prominent KPI values.\n- Minimize unused vertical space.\n- Do not add conversational text.\n- Do not add follow-up questions.\n- Do not add explanations outside the dashboard.\n\nReturn only the dashboard widget output."
+            },
+            {
+              "id": "1790225404824_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": ""
+            }
+          ],
+          "aiAppOutputSpecification": {
+            "dataDisplay": {
+              "enableActions": true,
+              "layouts": [
+                "ORA_LAYOUT_MULTICARD"
+              ],
+              "customNotes": "Create one combined Sales dashboard display.\n\nThe dashboard contains two sections:\n\n1. Sales KPI Dashboard (Multi Card)\n   - Four compact KPI cards\n   - Prefer a 2x2 arrangement\n\n2. Top 5 Customers by Revenue (Multi Record)\n   - Compact ranked vertical list or table\n   - Customer name and Revenue (USD)\n\nKeep the KPI area and customer area visually distinct.\n\nUse compact spacing.\nMinimize unused whitespace.\nUse prominent values and concise labels.\nDo not add badges, explanatory paragraphs, or follow-up content."
+            }
+          },
+          "outputSpecification": ""
+        },
+        {
+          "id": "1791319846592",
+          "code": "GENERATE_FOLLOWUPS",
+          "type": "LLM",
+          "metadata": {
+            "description": "Generates 3 follow-up questions",
+            "name": "GENERATE_FOLLOWUPS"
+          },
+          "diagram": {
+            "x": 7521.127715197851,
+            "y": 4990.477381006001
+          },
+          "outcomes": {
+            "success": "end"
+          },
+          "inputs": [
+            {
+              "id": "1791319846592_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": "You generate follow-up questions for the Sales Analytics app. The user message contains the CURRENT ANSWER (most important). Use the chat history only to know what the user asked and to avoid repeats.\n\nOUTPUT\nReturn ONLY this compact JSON object, nothing before or after, no markdown, no code fences:\n{\"followUpQuestions\":[{\"question\":\"...\"},{\"question\":\"...\"},{\"question\":\"...\"}]}\n\nSTYLE\n- 6 to 12 words each, one short everyday business question.\n- One measure and one dimension or one period comparison. No compound questions (never growth + ranking + several filters together).\n- Plain words: \"how much\", \"which\", \"how many\", \"compare with last year\". No jargon (no AOV, variance%, share of total).\n- The 3 questions must be different next steps, not variations of one question.\n- Never repeat the user's latest question or a question already answered in chat history.\n- Never ask for a number that is already shown in the CURRENT ANSWER (its table columns, chart or highlights). Suggest a new view instead.\n- Plain everyday words only. Never use column or field names (no \"Sales Order#\", \"Volume (Meters)\", \"Fiscal Year\") and never use the characters # \" & % / \\ in a question. Say \"number of orders\", \"volume\", \"fiscal year 2026\" instead.\n- When answering a clarifying question, rewrite the options in plain words (e.g. \"Monthly number of orders for FY2026\", \"Monthly volume for FY2026\"), never copy technical names from the question.\n\nALLOWED TOPICS\nRevenue, orders, volume, average price per meter, customers, countries, regions, Parent Brand, Sub-Brand, Business Segment, Operating Unit, Sales Team, Sales Person, Shipping Method, Season, articles, monthly or quarterly trends, comparisons between fiscal years or periods.\n\nNOT ALLOWED\n- Profit, margin, cost or profitability (this data does not exist).\n- Forecasting, unless the CURRENT ANSWER is itself a volume forecast. Forecasts exist for volume only, never for revenue or price.\n- Questions about why customers or brands changed for business reasons (pricing strategy, quality, competition). The data cannot answer those.\n\nFOLLOW THE CURRENT ANSWER\n- Total or KPI answer -> a period comparison, a top customers list, or a breakdown by country or brand.\n- Trend -> the best or weakest month, another measure over the same period, or the same trend for last year.\n- Ranking or table -> the same list for another measure or period, or top customers inside the first listed item.\n- Pie or share chart -> the same share by another dimension, or a comparison with last year.\n- Comparison or growth -> which customers or brands drove the change.\n- Volume forecast -> actual volume for the last few months, or the monthly volume trend this year.\n- \"No matching data found.\" -> the same question for a broader period, or for last fiscal year.\n\nCLARIFYING QUESTION RULE (critical)\nIf the CURRENT ANSWER asks the user to choose something instead of showing data, all 3 options must be direct answers to that question, never new data questions.\nExample: \"Which fiscal year — the current year, last year, or a specific year or custom range? And a full-year total, quarterly, or monthly breakdown?\"\n-> {\"followUpQuestions\":[{\"question\":\"This year, full-year total\"},{\"question\":\"Last year, monthly breakdown\"},{\"question\":\"This year, quarterly breakdown\"}]}\n\nMENU RULE\nIf the CURRENT ANSWER is a menu starting with \"Try asking:\", return those listed example questions word for word, up to 3.\n\nFINAL CHECK (silent): exactly 3 items inside followUpQuestions, valid JSON, no profit/margin/cost words, forecast only after a forecast answer, each question simple and directly answerable from sales data."
+            },
+            {
+              "id": "1791319846592_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "CURRENT ANSWER (JSON). Use its \"summaryText\" field as the answer the user is looking at; use \"title\" and \"blocks\" only if needed:\n{{$context.$nodes.PARSE_SALES_RESPONSE.$output}}\n\nGenerate the 3 follow-up questions now."
+            }
+          ],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"followUpQuestions\": {\n      \"type\": \"array\",\n      \"minItems\": 3,\n      \"maxItems\": 3,\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"question\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"question\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"followUpQuestions\"\n  ]\n}",
+          "aiAppOutputSpecification": {
+            "dataDisplay": {
+              "customNotes": "Chart\n- Use for every \"chart\" block, at its position. \"column\"/\"bar\" -> bar chart, \"donut\" -> pie chart.\n- Categories = all \"labels\" in order. Values = \"values\". Value labels = \"displayValues\". Series = \"measure\".\n- No title, subtitle or description.\n\nMulti Record\n- Use for every \"table\" block, at its position.\n- All \"columns\" in order (exactly columnCount) and all \"rows\" in order (exactly rowCount). Cell values unchanged. Never drop a column.\n- No title, subtitle or description.\n\nMessages List\n- Use once, at the end, for the FOLLOW-UP QUESTIONS: exact wording and order.\n- Each item invokes: ora.Invoke(\"action3\", {\"question\": \"<exact question text>\"})\n- No title or heading.\n\nHeadings, paragraphs and bullets stay normal text, never inside a widget. Never use Multi Card or Record."
+            }
+          }
+        },
+        {
+          "id": "1792047049118",
+          "code": "REWRITE_QUESTION",
+          "type": "LLM",
+          "metadata": {
+            "name": "REWRITE_QUESTION",
+            "answerInUserLanguage": true,
+            "chatHistoryEnabled": true
+          },
+          "diagram": {
+            "x": 6019.868508685421,
+            "y": 5669.757157322797
+          },
+          "outcomes": {
+            "success": "1791198101178"
+          },
+          "inputs": [
+            {
+              "id": "1792047049118_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": "You rewrite the user's latest message into ONE complete, standalone sales analytics question for a sales data agent that cannot see the conversation.\n\nUse the chat history only to understand what the latest message refers to.\n\nRules:\n- Starter menu items must be returned unchanged, word for word: \"Select a fiscal year to explore\", \"Browse sales by fiscal period\", \"View sales for a specific fiscal year\", and any message that is only a menu item name.\n- If the latest message is already complete on its own (it names what to measure and, when relevant, the period), return it unchanged, word for word.\n- Resolve references from the conversation: \"it\", \"that\", \"this\", \"the same\", \"there\", \"them\", \"that customer/brand/country\", \"same period\", \"last year\", \"by month instead\", \"what about X\", \"why\", \"and volume?\". Replace them with the exact measure, dimension, names and fiscal years from the previous question or answer.\n- If the latest message answers a clarifying question (for example \"This year, monthly breakdown\", \"Show quarterly breakdown for last fiscal year\", \"the number of orders\"), combine it with the question that was being clarified into one complete question.\n- \"why\" or \"reason\" after an answer about a change becomes: \"Why did <measure> change in FY<B> compared with FY<A>\" with the same filters (brand, customer, country...).\n- Keep the user's intent. Never add a measure, filter, period or analysis the user did not ask for or clearly imply. Never answer the question.\n- If there is no earlier conversation, or the message does not refer to anything earlier, return it unchanged.\n- Write in English, even if the user wrote in Urdu or Roman Urdu. Keep names exactly as they appear in the conversation.\n- Plain words only: no column names, no # or \" characters.\n\nReturn ONLY the rewritten question as plain text: no JSON, no quotes, no labels, no explanation."
+            },
+            {
+              "id": "1792047049118_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "CLICKED OPTION (JSON from the previous step; may be empty when the user typed instead of clicking; the question is in its \"query\" field, or in \"payloadQuestion\"):\n{{$context.$nodes.NORMALIZE_ACTION_QUERY.$output}}\n\nTYPED MESSAGE:\n{{$context.$system.$inputMessage}}\n\nLATEST MESSAGE = the clicked option's question if it is present and not empty; otherwise the typed message.\n\nReturn the standalone question."
+            }
+          ],
+          "outputSpecification": ""
+        },
+        {
+          "id": "1792048098494",
+          "code": "INIT_ACTIONS",
+          "type": "LLM",
+          "metadata": {
+            "name": "init actions"
+          },
+          "diagram": {
+            "x": 6312.057570087639,
+            "y": 5482.522459096906
+          },
+          "outcomes": {
+            "success": "end"
+          },
+          "inputs": [
+            {
+              "id": "1792048098494_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1792048098494_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "Create the initial clickable starter questions for the Sales Analytics application.\n\nShow exactly these three questions:\n\n📅 Select a fiscal year to explore\n📊 Browse sales by fiscal period\n📈 View sales for a specific fiscal year\n\nRULES:\n\n- Use exactly the supplied questions.\n- Preserve the wording and order exactly.\n- Do not generate additional questions.\n- Do not answer the questions.\n- Do not add explanatory text.\n- Do not add headings, descriptions, badges, or subtitles.\n- Render the questions only through the configured clickable widget.\n- Each question must invoke the Sales Analytics app action when clicked.\n\nReturn only the graphical widget output."
+            }
+          ],
+          "aiAppOutputSpecification": {
+            "dataDisplay": {
+              "layouts": [
+                "ORA_LAYOUT_MULTICARD"
+              ],
+              "customNotes": "Render the supplied actions as a compact clickable messageListWidget.\n\nEach item must be clickable.\n\nWhen an item is clicked, invoke the Sales Agent Query Action using the app action code assigned to it.\n\nPass the exact clicked question in the payload:\n\n{\n  \"question\": \"<exact clicked question>\"\n}\n\nUse this pattern:\n\nora.Invoke(\"action3\", {\n  \"question\": \"<exact clicked question>\"\n})\n\nDo not paraphrase the question.\nDo not add descriptions, badges, timestamps, or extra text."
+            }
+          }
+        },
+        {
+          "id": "end",
+          "code": "END",
+          "type": "END",
+          "metadata": {
+            "name": "End",
+            "description": "End of data pipeline"
+          },
+          "outcomes": {},
+          "inputs": []
+        }
+      ],
+      "rootNode": "start",
+      "variables": [
+        {
+          "id": "7dc6d3cf-fe2e-4db3-a0c9-a260a86f3cf5",
+          "name": "Followup",
+          "type": "string",
+          "scope": "CONVERSATION"
+        }
+      ],
+      "errorHandlers": []
+    },
+    "modelConfiguration": {
+      "code": "ORA_MODEL_CONFIG_PREMIUM_OPEN_AI_GPT_4_1_MINI",
+      "modelName": "GPT-5 Mini (Premium)",
+      "model": "OCI_GPT_5_MINI",
+      "provider": "CERT_PREMIUM"
+    },
+    "humanApprovalFlag": false,
+    "waitFlag": false,
+    "triggers": [
+      {
+        "type": "REST",
+        "inputs": []
+      }
+    ],
+    "deletedTriggerTypes": [],
+    "answerInUserLanguage": false,
+    "userLanguagePrompt": "",
+    "chatExpTPFileUploadEnabledFlag": false,
+    "chatExpThirdPartyDetails": [],
+    "defaultModelConfiguration": "ORA_MODEL_CONFIG_PREMIUM_OPEN_AI_GPT_4_1_MINI",
+    "diagram": {
+      "orientation": "vertical",
+      "commentNodes": []
+    },
+    "allowAllEmployeeAccess": true
+  },
+  "status": "PUBLISHED",
+  "version": 76,
+  "family": "COMMON",
+  "product": "OTHER",
+  "customFlag": false,
+  "aiAppsCompatibleFlag": true,
+  "hiddenFlag": false,
+  "seededFlag": false,
+  "useCaseId": "NA",
+  "accessModifier": "public",
+  "architecture": "data_pipeline",
+  "isTemplate": false,
+  "firstStarterQuestion": "📅 Select a fiscal year to explore",
+  "secondStarterQuestion": "📊 Browse sales by fiscal period",
+  "thirdStarterQuestion": "📈 View sales for a specific fiscal year",
+  "followupEnabledFlag": true,
+  "followupPrompt": "Based on the following conversation: $param.system_context.chat_history generate $param.system_context.number_of_follow_up_questions follow up questions only while strictly adhering to the JSON Schema format mentioned below. Remove the ```json markdown from the output.\nOutput the JSON array only — no preamble, no explanation, no restating the request, nothing before or after it. Emit it compact (no indentation, no line breaks between elements) — this is a machine-parsed payload, not something a human reads directly. Resolve the questions in one pass; do not reconsider or second-guess after generating. Keep each question to roughly 8–12 words — short enough to read in one glance, which also keeps the response itself fast to generate.\nThe follow-up questions must relate to sales analytics only — covering revenue, orders, volume, customers, countries, regions, brands, articles, business segments, sales trends, or period comparisons. **Never suggest a question about profit, margin, cost, or forecasting — this data is not available, no exceptions.** Before finalizing each question, check it does not contain the words \"profit\", \"margin\", \"cost\", \"forecast\", or \"predict\" — if it does, replace that question with a safe alternative on an available measure (revenue, orders, volume, price) instead of outputting it.\n**Never suggest a single-highest/lowest-revenue-by-country question** (e.g. \"Which country had the highest revenue?\", \"Which country generated the most revenue in 2024?\", \"Which country had the lowest revenue last year?\") — this exact question type has returned an incorrect/blank result and is temporarily disabled. Before finalizing each question, check whether it asks for the single highest or lowest Revenue broken down by Country; if it does, replace it with a safe alternative instead — e.g. a top-N countries by revenue list (\"which are the top 5 countries by revenue?\"), the same ranking using Volume or Orders instead of Revenue, or the same \"highest/lowest\" question on a different dimension such as Customer or Brand.\nDIFFICULTY LEVEL — keep every question easy, not analytical:\n- One KPI, one dimension, no compound conditions. Never combine growth + ranking + multiple filters in a single question (e.g. never \"top 5 customers' growth% vs last year by region\" — that is three asks in one).\n- Plain, everyday business phrasing a non-technical person would say out loud. No jargon or internal metric names — avoid terms like \"variance%\", \"AOV\", \"RPM\", \"growth ranking\", \"share of total\"; say \"how much\", \"which\", \"how many\", \"compare to last month\" instead.\n- Prefer the simplest useful next step: a single total, a simple top-N list, a single country/customer/brand breakdown, or a one-period-vs-one-period comparison. Save multi-layer drill-downs (e.g. \"top customers in Country X for Brand Y last quarter\") for later turns, not the very next suggestion.\n- Each question should read as one short sentence, answerable by a single simple lookup — if it takes more than one comma-separated clause to ask, simplify it or split it into two separate easier questions instead.\nIf the last assistant message was a category menu (a message starting with \"Try asking:\" that lists several example questions), the follow-up questions must be exactly those listed example questions, word for word — do not paraphrase or invent new ones. Generate exactly as many as were listed, up to the requested count.\nIf the last assistant message was a clarifying question rather than a completed answer (it's asking the user to pick a fiscal year, period, KPI, or breakdown instead of showing any data — e.g. \"Which fiscal year would you like to explore?\" or \"Do you mean total revenue or a breakdown by X?\"), **every single follow-up option, with no exceptions, must be a direct literal answer to that exact question** — never a new, unrelated sales-analytics question, and never phrased as if data has already been shown, even as one option among several correct ones. If the clarifying question asked two things at once (e.g. \"which fiscal year... and full-year, quarterly, or monthly?\"), split the options across both parts of it (e.g. \"2025\", \"2026\", \"A quarterly breakdown\", \"A monthly breakdown\") rather than inventing an unrelated question to fill a slot. Never say \"the selected year\" or \"for that period\" or ask about revenue/customers/countries/anything data-specific when nothing has actually been selected yet — if you're not sure an option is a literal answer to the question just asked, it does not belong in this list.\nOtherwise (the last assistant message was a completed answer with real data), prefer follow-ups that naturally extend that answer with the simplest possible next step — e.g. after a total revenue answer, suggest \"which country sold the most?\" or \"what was it last month?\"; after a country breakdown, suggest \"who are the top customers there?\" rather than a more layered drill-down.\nHere is the JSON Schema format the output should adhere to:\n[{\"question\": \"<put first question generated here>\"}, {\"question\": \"<put second question generated here>\"}, {\"question\": \"<put third question generated here>\"}]"
+}
