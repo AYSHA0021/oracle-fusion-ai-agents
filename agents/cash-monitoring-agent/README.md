@@ -74,4 +74,10 @@ Oracle Fusion AI Agent Studio · Oracle Financials REST APIs (Payables, Receivab
 
 Built by **Aysha** (AI Engineer).
 
-> Enterprise work for Artistic Milliners. The code, prompts and data belong to the company and are not included; this page describes the design and my role.
+## 📦 Files
+
+- [`agent-studio-export/cash_monitoring_agent`](agent-studio-export/cash_monitoring_agent): the intent-router agent workflow, BI Publisher and REST tools, business objects
+- [`agent-studio-export/cash_forecast_dashboard`](agent-studio-export/cash_forecast_dashboard) and [`cash_position_dashboard`](agent-studio-export/cash_position_dashboard): dashboard workflows
+- [`agent-studio-export/CASH_MONITOR_APP.json`](agent-studio-export/CASH_MONITOR_APP.json): agentic app definition
+
+> Enterprise work for Artistic Milliners, published as a **cleaned copy**: server addresses, credentials, internal IDs, sample REST responses, company / supplier / people names and real business data were removed or replaced with placeholders. See the [main README](../../README.md#-what-was-removed) for the full list.
