@@ -1,0 +1,939 @@
+{
+  "workflowCode": "CASH_POSITION_DASHBOARD",
+  "name": "Cash Position Dashboard",
+  "description": "Dashboard data for the Cash Monitor app: currency cards (bank cash, receivables, payables, net position, risk), aging cards, top 5 overdue customer tables and data checks. No charts.",
+  "specification": {
+    "jsonSchemaName": "Workflow.spec",
+    "jsonSchemaVersion": "1",
+    "inputs": [],
+    "outputSpecification": " ",
+    "agentsValueMappings": [],
+    "dataPipeline": {
+      "pipelineNodes": [
+        {
+          "id": "start",
+          "code": "START",
+          "type": "START",
+          "metadata": {
+            "name": "Start",
+            "description": "Start of data pipeline"
+          },
+          "outcomes": {
+            "success": "1792133536718"
+          },
+          "inputs": [],
+          "diagram": {
+            "x": 400,
+            "y": 0
+          }
+        },
+        {
+          "id": "1792133536718",
+          "code": "GET_CASH_SESSION_USERNAME",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "Get Cash Session Username",
+            "businessObjectCode": "ORA_HCM_BENEFITS_GETUSERSESSIONDETAILSV2",
+            "functionName": "Get_User_Session_Details"
+          },
+          "diagram": {
+            "x": 400,
+            "y": 120
+          },
+          "outcomes": {
+            "success": "1793100000003"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"Username\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"Username\"\n        ],\n        \"additionalProperties\": false\n      }\n    },\n    \"count\": {\n      \"type\": \"integer\"\n    },\n    \"hasMore\": {\n      \"type\": \"boolean\"\n    },\n    \"limit\": {\n      \"type\": \"integer\"\n    },\n    \"offset\": {\n      \"type\": \"integer\"\n    },\n    \"links\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"rel\": {\n            \"type\": \"string\"\n          },\n          \"href\": {\n            \"type\": \"string\",\n            \"format\": \"uri\"\n          },\n          \"name\": {\n            \"type\": \"string\"\n          },\n          \"kind\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"rel\",\n          \"href\",\n          \"name\",\n          \"kind\"\n        ],\n        \"additionalProperties\": false\n      }\n    }\n  },\n  \"required\": [\n    \"items\",\n    \"count\",\n    \"hasMore\",\n    \"limit\",\n    \"offset\",\n    \"links\"\n  ],\n  \"additionalProperties\": false\n}"
+        },
+        {
+          "id": "1793100000003",
+          "code": "CALL_USER_BU_ACCESS",
+          "type": "EXTERNAL_REST",
+          "metadata": {
+            "name": "Call User BU Access Report",
+            "externalRestToolCode": "USER_BU_ACCESS_TOOL",
+            "functionName": "Run BU Access Report"
+          },
+          "outcomes": {
+            "success": "1793100000006"
+          },
+          "inputs": [
+            {
+              "id": "1793100000003_P_USERNAME",
+              "name": "P_USERNAME",
+              "type": "string",
+              "value": "{{$context.$nodes.GET_CASH_SESSION_USERNAME.$output.items[0].Username}}"
+            }
+          ],
+          "diagram": {
+            "x": 400,
+            "y": 240
+          }
+        },
+        {
+          "id": "1793100000006",
+          "code": "GET_ALL_LEGAL_ENTITIES",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "Get All Legal Entities",
+            "businessObjectCode": "ORA_FIN_FINANCIALC_GETALLLEGALENTITYDETAILS",
+            "functionName": "getall_legalEntitiesLOV"
+          },
+          "outcomes": {
+            "success": "1793100000009"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"additionalProperties\": true\n      }\n    },\n    \"count\": {\n      \"type\": \"integer\"\n    },\n    \"hasMore\": {\n      \"type\": \"boolean\"\n    }\n  },\n  \"additionalProperties\": true\n}",
+          "diagram": {
+            "x": 400,
+            "y": 360
+          }
+        },
+        {
+          "id": "1793100000009",
+          "code": "BUILD_SUMMARY_PARAMS",
+          "type": "CODE",
+          "metadata": {
+            "name": "Build Summary Parameters",
+            "returnType": "object",
+            "sourceCode": "/* ---------- shared helpers (no regular expressions, safe for Agent Studio) ---------- */\n// ---- turn long notes into short, readable check cards ----\nfunction toCheck(text) {\n  const t = String(text || \"\");\n  let currency = \"\", rest = t;\n  const k = t.indexOf(\": \");\n  if (k === 3 && t.slice(0, 3).toUpperCase() === t.slice(0, 3)) { currency = t.slice(0, 3); rest = t.slice(5); }\n  const low = rest.toLowerCase();\n  let amount = \"\";\n  const words = rest.split(\" \");\n  for (let i = 0; i < words.length; i++) {\n    const w = words[i];\n    const clean = w.split(\",\").join(\"\");\n    if ((w.indexOf(\",\") >= 0 || w.indexOf(\".\") > 0) && clean.length > 0 && !isNaN(Number(clean))) { amount = w; break; }\n  }\n  let title = \"Note\", detail = rest;\n  if (low.indexOf(\"intercompany customers\") >= 0) { title = \"Intercompany customers\"; detail = \"Left out of the top customer lists; still included in receivables totals.\"; }\n  else if (low.indexOf(\"intercompany receipts\") >= 0) { title = \"Intercompany receipts\"; detail = \"Not counted as incoming cash.\"; }\n  else if (low.indexOf(\"more than 90 days\") >= 0) {\n    title = \"Old supplier items (90+ days)\";\n    const a = rest.indexOf(\"(\"), b = rest.indexOf(\" installments)\");\n    detail = (a >= 0 && b > a ? rest.slice(a + 1, b) + \" installments · \" : \"\") + \"Not counted (old open items).\";\n  }\n  else if (low.indexOf(\"wrong due date\") >= 0) { title = \"Wrong due dates\"; detail = \"Not counted. Please correct these invoices in Payables.\"; }\n  else if (low.indexOf(\"no bank account\") >= 0) { title = \"Currency hidden\"; detail = \"No bank account and no receipts, so it is not shown.\"; }\n  else if (low.indexOf(\"no bank balances\") >= 0 || low.indexOf(\"opening bank cash is not included\") >= 0) { title = \"Bank balances missing\"; detail = rest; }\n  else if (low.indexOf(\"receivables are not included\") >= 0) { title = \"Receivables missing\"; detail = rest; }\n  else if (low.indexOf(\"supplier payments are for\") >= 0) { title = \"Legal entity filter\"; detail = rest; }\n  else if (low.indexOf(\"no open receivables\") >= 0 || low.indexOf(\"no payables\") >= 0 || low.indexOf(\"no readable data\") >= 0) { title = \"Data not returned\"; detail = rest; }\n  return { currency: currency || \"ALL\", title: title, amount: amount, detail: detail };\n}\n\n// ---- short, readable chart labels ----\nfunction shortLabel(name) {\n  let t = \" \" + String(name || \"\").toUpperCase() + \" \";\n  const drop = [\"(PVT.)\", \"(PVT)\", \"(PRIVATE)\", \" PVT.\", \" PVT \", \" PRIVATE \", \" LIMITED\", \" LTD.,\", \" LTD.\", \" LTD,\", \" LTD \", \" CO.,\", \"[CUSTOMER]\"];\n  for (let i = 0; i < drop.length; i++) t = t.split(drop[i]).join(\" \");\n  let out = t.split(\" \").filter(function (x) { return x !== \"\"; }).join(\" \");\n  while (out.length && (out.charAt(out.length - 1) === \",\" || out.charAt(out.length - 1) === \"-\")) out = out.slice(0, -1).trim();\n  if (out.length > 22) out = out.slice(0, 21).trim() + \"…\";\n  return out || String(name || \"\");\n}\nfunction weekLabel(iso) {\n  const M = [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"];\n  const p = String(iso || \"\").split(\"-\");\n  return p.length === 3 ? Number(p[2]) + \" \" + M[Number(p[1]) - 1] : String(iso || \"\");\n}\n\nconst TZ_OFFSET_HOURS = 5; // Pakistan time. Change if your users are in another time zone.\nconst BACKSLASH = String.fromCharCode(92);\nfunction localToday() {\n  const d = new Date(Date.now() + TZ_OFFSET_HOURS * 3600000);\n  return d.toISOString().substring(0, 10);\n}\nfunction allDigits(s) {\n  s = String(s);\n  if (s.length === 0) return false;\n  for (let i = 0; i < s.length; i++) { const c = s.charAt(i); if (c < \"0\" || c > \"9\") return false; }\n  return true;\n}\nfunction isIso(s) {\n  s = String(s || \"\");\n  if (s.length !== 10 || s.charAt(4) !== \"-\" || s.charAt(7) !== \"-\") return false;\n  if (!allDigits(s.substring(0, 4)) || !allDigits(s.substring(5, 7)) || !allDigits(s.substring(8, 10))) return false;\n  const d = new Date(s + \"T00:00:00Z\");\n  return !isNaN(d.getTime()) && d.toISOString().substring(0, 10) === s;\n}\nfunction isCurrencyCode(s) {\n  s = String(s || \"\");\n  if (s.length !== 3) return false;\n  for (let i = 0; i < 3; i++) { const c = s.charAt(i); if (c < \"A\" || c > \"Z\") return false; }\n  return true;\n}\nfunction isIdList(s) {\n  const parts = String(s || \"\").split(\",\");\n  if (parts.length === 0) return false;\n  for (let i = 0; i < parts.length; i++) if (!allDigits(parts[i])) return false;\n  return true;\n}\nfunction bipDate(iso) {\n  // YYYY-MM-DD -> MM-DD-YYYY (format used by the BI Publisher data models)\n  const p = String(iso || \"\").split(\"-\");\n  return p.length === 3 ? p[1] + \"-\" + p[2] + \"-\" + p[0] : \"\";\n}\nfunction addDays(iso, n) {\n  const d = new Date(iso + \"T00:00:00Z\");\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().substring(0, 10);\n}\nfunction daysBetween(a, b) {\n  return Math.round((new Date(b + \"T00:00:00Z\") - new Date(a + \"T00:00:00Z\")) / 86400000);\n}\nfunction round2(n) { return Math.round(Number(n || 0) * 100) / 100; }\nfunction fmt(n) {\n  const v = Number(n);\n  if (n === null || n === undefined || n === \"\" || !isFinite(v)) return \"N/A\";\n  const parts = (Math.round(v * 100) / 100).toFixed(2).split(\".\");\n  let intPart = parts[0], sign = \"\";\n  if (intPart.charAt(0) === \"-\") { sign = \"-\"; intPart = intPart.substring(1); }\n  let out = \"\";\n  for (let i = 0; i < intPart.length; i++) {\n    if (i > 0 && (intPart.length - i) % 3 === 0) out += \",\";\n    out += intPart.charAt(i);\n  }\n  return sign + out + \".\" + parts[1];\n}\nfunction num(x) {\n  if (x === null || x === undefined || x === \"\") return null;\n  const n = Number(String(x).split(\",\").join(\"\"));\n  return isFinite(n) ? n : null;\n}\nfunction toText(v) {\n  if (v === null || v === undefined) return \"\";\n  if (typeof v === \"string\") return v;\n  try { return JSON.stringify(v); } catch (e) { return String(v); }\n}\nfunction cleanBase64(s) {\n  // Remove line breaks, spaces and JSON escape pairs with split/join (no per-character loop:\n  // Agent Studio stops a node after 100,000 statements).\n  const junk = [BACKSLASH + \"n\", BACKSLASH + \"r\", BACKSLASH + \"t\", String.fromCharCode(10), String.fromCharCode(13), String.fromCharCode(9), \" \"];\n  for (let i = 0; i < junk.length; i++) s = s.split(junk[i]).join(\"\");\n  return s;\n}\nfunction decodeReport(v) {\n  const text = toText(v);\n  const at = text.indexOf(\"reportBytes\");\n  if (at < 0) return text.indexOf(\"DATA_DS\") >= 0 ? text : \"\";\n  const start = text.indexOf(\">\", at) + 1;\n  if (start <= 0) return \"\";\n  let body;\n  if (text.substring(start, start + 9) === \"<![CDATA[\") {\n    const e = text.indexOf(\"]]>\", start + 9);\n    body = text.substring(start + 9, e < 0 ? text.length : e);\n  } else {\n    const e = text.indexOf(\"<\", start);\n    body = text.substring(start, e < 0 ? text.length : e);\n  }\n  const b64 = cleanBase64(body);\n  if (!b64) return \"\";\n  let bin;\n  try { bin = atob(b64); } catch (e) { return \"\"; }\n  try { return decodeURIComponent(escape(bin)); } catch (e) { return bin; }\n}\nfunction hasFault(xml) {\n  const s = String(xml || \"\");\n  return s.indexOf(\":Fault>\") >= 0 || s.indexOf(\"<Fault>\") >= 0 || s.indexOf(\":Fault \") >= 0;\n}\nfunction decodeEntities(t) {\n  return t.split(\"&lt;\").join(\"<\").split(\"&gt;\").join(\">\").split(\"&quot;\").join('\"').split(\"&apos;\").join(\"'\").split(\"&amp;\").join(\"&\");\n}\nfunction tag(xml, name) {\n  const s = String(xml || \"\");\n  const open = \"<\" + name + \">\";\n  let i = s.indexOf(open), start;\n  if (i >= 0) start = i + open.length;\n  else {\n    i = s.indexOf(\"<\" + name + \" \");\n    if (i < 0) return null;\n    start = s.indexOf(\">\", i) + 1;\n    if (s.charAt(start - 2) === \"/\") return null; // empty element like <TAG />\n  }\n  const end = s.indexOf(\"</\" + name + \">\", start);\n  if (end < 0) return null;\n  let t = s.substring(start, end).trim();\n  if (t === \"\") return null;\n  if (t.substring(0, 9) === \"<![CDATA[\") t = t.substring(9, t.length - 3).trim();\n  return t.indexOf(\"&\") >= 0 ? decodeEntities(t) : t;\n}\nfunction groups(xml) {\n  const s = String(xml || \"\");\n  const out = [];\n  let pos = 0;\n  while (pos < s.length) {\n    let a = s.indexOf(\"<G_1>\", pos);\n    let b = s.indexOf(\"<G_1 \", pos);\n    if (a < 0 || (b >= 0 && b < a)) a = b;\n    if (a < 0) break;\n    const open = s.indexOf(\">\", a) + 1;\n    const close = s.indexOf(\"</G_1>\", open);\n    if (close < 0) break;\n    out.push(s.substring(open, close));\n    pos = close + 6;\n  }\n  return out;\n}\nfunction list(x) {\n  if (Array.isArray(x)) return x.map(function (s) { return String(s).trim(); }).filter(Boolean);\n  const s = String(x === null || x === undefined ? \"\" : x).trim();\n  if (!s || s === \"[]\") return [];\n  if (s.charAt(0) === \"[\") { try { const a = JSON.parse(s); if (Array.isArray(a)) return a.map(function (t) { return String(t).trim(); }).filter(Boolean); } catch (e) {} }\n  return s.split(\"|\").map(function (t) { return t.trim(); }).filter(Boolean);\n}\nfunction norm(s) {\n  let t = String(s || \"\").toUpperCase();\n  const marks = [\".\", \",\", \"(\", \")\", \"-\", \"_\", \"/\", \"&\", \"'\", \":\", \";\", \"#\", \"+\"];\n  for (let i = 0; i < marks.length; i++) t = t.split(marks[i]).join(\" \");\n  return t.split(\" \").filter(function (w) { return w && w !== \"DIVISION\"; }).join(\" \");\n}\nfunction esc(s) { return String(s).split(\"'\").join(\"''\"); }\nfunction hasAny(text, words) {\n  for (let i = 0; i < words.length; i++) if (text.indexOf(words[i]) >= 0) return true;\n  return false;\n}\nfunction numberAfter(text, word) {\n  // returns the first whole number that appears after \"word\" (e.g. \"top 5\" -> 5), or null\n  const i = text.indexOf(word);\n  if (i < 0) return null;\n  let j = i + word.length, digits = \"\";\n  while (j < text.length && text.charAt(j) === \" \") j++;\n  while (j < text.length && text.charAt(j) >= \"0\" && text.charAt(j) <= \"9\") { digits += text.charAt(j); j++; }\n  return digits ? Number(digits) : null;\n}\nfunction parseVar(v, fallback) {\n  if (v === null || v === undefined || v === \"\") return fallback;\n  if (typeof v === \"string\") { try { return JSON.parse(v); } catch (e) { return fallback; } }\n  return v;\n}\nfunction asBool(v) { return v === true || String(v).toLowerCase() === \"true\"; }\nfunction pageWindow(total, size, label) {\n  // \"show more\" support: page comes from the request (0 = first page).\n  let page = 0;\n  try { page = Math.max(0, Math.floor(Number($context.$variables.page || 0))); } catch (e) { page = 0; }\n  const start = page * size;\n  const end = Math.min(total, start + size);\n  let note = \"\";\n  if (total > 0 && start >= total) note = \"There are no more rows. Ask a new question to see a different list.\";\n  else if (total > size || page > 0) {\n    note = \"Showing \" + label + \" \" + (start + 1) + \"-\" + end + \" of \" + total + \".\";\n    note += end < total ? \" Type 'show more' to see the next \" + Math.min(size, total - end) + \".\" : \" This is the end of the list.\";\n  }\n  return { page: page, start: Math.min(start, total), end: end, note: note };\n}\n/* ---------- end shared helpers ---------- */\n\n/* Build Summary Parameters (replaces 9 old nodes: Apply/Store Dashboard Filter, Store Username,\n   Parse/Store BU Access, Prepare/Store/Format/Store dates, Match/Store Legal Entity).\n   Reads the clicked currency, secures AR by the user's Business Units, picks the legal entity\n   for bank cash and prepares every report parameter. */\nfunction nodeOut(code) { try { return $context.$nodes[code].$output; } catch (e) { return null; } }\n\n// 1) Currency from a clicked card button (empty = all currencies)\nlet pay = null;\ntry { pay = $context.$app.$OraActionPayload; } catch (e) { pay = null; }\nif (typeof pay === \"string\") { try { pay = JSON.parse(pay); } catch (e) { pay = null; } }\npay = pay || {};\nlet currency = \"\";\nif (pay.currency !== undefined && pay.currency !== null) {\n  const c = String(pay.currency).trim().toUpperCase();\n  currency = (c === \"ALL\" || c === \"\") ? \"\" : c.slice(0, 3);\n}\nif (!isCurrencyCode(currency)) currency = \"\";\n\n// 2) Business Units the session user may see (keeps the AR reports secure)\nconst sess = parseVar(nodeOut(\"GET_CASH_SESSION_USERNAME\"), {});\nconst username = String((Array.isArray(sess.items) && sess.items[0] && sess.items[0].Username) || \"\").trim();\nconst buIdList = [];\nif (username) {\n  const seen = {};\n  groups(decodeReport(nodeOut(\"CALL_USER_BU_ACCESS\"))).forEach(function (g) {\n    const u = tag(g, \"USERNAME\");\n    const id = tag(g, \"BU_ID\");\n    if (!id || !allDigits(id) || !tag(g, \"BU_NAME\")) return;\n    // Security: if the report returns a username, it must be the session user.\n    if (u && u.trim().toUpperCase() !== username.toUpperCase()) return;\n    if (seen[id]) return;\n    seen[id] = true;\n    buIdList.push(id);\n  });\n}\nconst arAccessOk = buIdList.length > 0;\n\n// 3) Legal entity for bank cash (the dashboard always uses the default one)\nconst DEFAULT_LEGAL_ENTITY = \"Example Textiles (Private) Limited\";\nconst leOut = parseVar(nodeOut(\"GET_ALL_LEGAL_ENTITIES\"), {});\nconst les = (Array.isArray(leOut.items) ? leOut.items : []).map(function (x) {\n  return { id: x.LegalEntityId != null ? String(x.LegalEntityId) : \"\", name: String(x.Name || x.LegalEntityName || \"\").trim() };\n}).filter(function (x) { return x.id && x.name; });\nlet le = null;\nif (les.length === 1) le = les[0];\nelse {\n  const d = les.filter(function (x) { return norm(x.name) === norm(DEFAULT_LEGAL_ENTITY); });\n  if (d.length === 1) le = d[0];\n}\n\n// 4) Dates (dashboard = today, Pakistan time)\nconst today = localToday();\n\nreturn {\n  arAccessOk: arAccessOk,\n  // \"-1\" keeps the AR report secure: no authorized BU -> no AR rows.\n  buIds: arAccessOk ? buIdList.join(\",\") : \"-1\",\n  currency: currency,\n  topN: \"50\", // ask for 50 so at least 5 outside customers remain after removing intercompany ones\n  legalEntityStatus: le ? \"RESOLVED\" : \"NOT_SPECIFIED\",\n  legalEntityName: le ? le.name : \"\",\n  // \"-1\" is a safe value for the bank data model: it returns no rows instead of failing.\n  bipLegalEntityId: le ? le.id : \"-1\",\n  asOfDate: today,\n  bipAsOfDate: bipDate(today),\n  // Parameters for CORTEX_AP_OUTFLOW_DM_V1\n  apParams: {\n    P_TODAY: bipDate(today),\n    P_WINDOW_START: bipDate(today),\n    P_WINDOW_END: bipDate(addDays(today, 30)),\n    P_CURRENCY: currency,\n    P_SUPPLIER_NAME: \"\",\n    P_BU_NAME: \"\",\n    P_LEGAL_ENTITY_ID: \"\"\n  },\n  leFilterApplied: false\n};\n",
+            "description": "Reads the clicked currency, secures AR by the user Business Units, picks the legal entity and prepares all report parameters."
+          },
+          "outcomes": {
+            "success": "1793100000025"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}",
+          "diagram": {
+            "x": 400,
+            "y": 480
+          }
+        },
+        {
+          "id": "1793100000025",
+          "code": "CALL_SUMMARY_AR_DM",
+          "type": "EXTERNAL_REST",
+          "metadata": {
+            "name": "AR Summary (secured report)",
+            "externalRestToolCode": "CORTEX_AR_OUTSTANDING_OVERDUE_DM",
+            "functionName": "Run Invoice BIP Report"
+          },
+          "outcomes": {
+            "success": "1793100000026"
+          },
+          "inputs": [
+            {
+              "id": "1793100000025_P_AUTHORIZED_BU_IDS",
+              "name": "P_AUTHORIZED_BU_IDS",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.buIds}}"
+            },
+            {
+              "id": "1793100000025_P_ANALYTIC_TYPE",
+              "name": "P_ANALYTIC_TYPE",
+              "type": "string",
+              "value": "SUMMARY"
+            },
+            {
+              "id": "1793100000025_P_CUSTOMER_NAME",
+              "name": "P_CUSTOMER_NAME",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1793100000025_P_CUSTOMER_ACCOUNT",
+              "name": "P_CUSTOMER_ACCOUNT",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1793100000025_P_CURRENCY",
+              "name": "P_CURRENCY",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.currency}}"
+            },
+            {
+              "id": "1793100000025_P_TOP_N",
+              "name": "P_TOP_N",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1793100000025_P_MIN_OUTSTANDING",
+              "name": "P_MIN_OUTSTANDING",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1793100000025_P_TRANSACTION_CLASS",
+              "name": "P_TRANSACTION_CLASS",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1793100000025_P_DAYS_PAST_DUE_MIN",
+              "name": "P_DAYS_PAST_DUE_MIN",
+              "type": "string",
+              "value": ""
+            }
+          ],
+          "diagram": {
+            "x": 400,
+            "y": 600
+          }
+        },
+        {
+          "id": "1793100000026",
+          "code": "CALL_SUMMARY_AR_TOP_DM",
+          "type": "EXTERNAL_REST",
+          "metadata": {
+            "name": "AR Top Overdue Customers",
+            "externalRestToolCode": "CORTEX_AR_OUTSTANDING_OVERDUE_DM",
+            "functionName": "Run Invoice BIP Report"
+          },
+          "outcomes": {
+            "success": "1793100000027"
+          },
+          "inputs": [
+            {
+              "id": "1793100000026_P_AUTHORIZED_BU_IDS",
+              "name": "P_AUTHORIZED_BU_IDS",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.buIds}}"
+            },
+            {
+              "id": "1793100000026_P_ANALYTIC_TYPE",
+              "name": "P_ANALYTIC_TYPE",
+              "type": "string",
+              "value": "TOP_OVERDUE_CUSTOMERS"
+            },
+            {
+              "id": "1793100000026_P_CUSTOMER_NAME",
+              "name": "P_CUSTOMER_NAME",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1793100000026_P_CUSTOMER_ACCOUNT",
+              "name": "P_CUSTOMER_ACCOUNT",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1793100000026_P_CURRENCY",
+              "name": "P_CURRENCY",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.currency}}"
+            },
+            {
+              "id": "1793100000026_P_TOP_N",
+              "name": "P_TOP_N",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.topN}}"
+            },
+            {
+              "id": "1793100000026_P_MIN_OUTSTANDING",
+              "name": "P_MIN_OUTSTANDING",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1793100000026_P_TRANSACTION_CLASS",
+              "name": "P_TRANSACTION_CLASS",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1793100000026_P_DAYS_PAST_DUE_MIN",
+              "name": "P_DAYS_PAST_DUE_MIN",
+              "type": "string",
+              "value": ""
+            }
+          ],
+          "diagram": {
+            "x": 400,
+            "y": 720
+          }
+        },
+        {
+          "id": "1793100000027",
+          "code": "CALL_SUMMARY_AP_BIP",
+          "type": "EXTERNAL_REST",
+          "metadata": {
+            "name": "AP Outflow Totals",
+            "externalRestToolCode": "CASH_MONITORING_BI_PUBLISHER_TOOL",
+            "functionName": "Run AP Outflow Report"
+          },
+          "outcomes": {
+            "success": "1793100000029"
+          },
+          "inputs": [
+            {
+              "id": "1793100000027_P_TODAY",
+              "name": "P_TODAY",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.apParams.P_TODAY}}"
+            },
+            {
+              "id": "1793100000027_P_WINDOW_START",
+              "name": "P_WINDOW_START",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.apParams.P_WINDOW_START}}"
+            },
+            {
+              "id": "1793100000027_P_WINDOW_END",
+              "name": "P_WINDOW_END",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.apParams.P_WINDOW_END}}"
+            },
+            {
+              "id": "1793100000027_P_CURRENCY",
+              "name": "P_CURRENCY",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.apParams.P_CURRENCY}}"
+            },
+            {
+              "id": "1793100000027_P_SUPPLIER_NAME",
+              "name": "P_SUPPLIER_NAME",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.apParams.P_SUPPLIER_NAME}}"
+            },
+            {
+              "id": "1793100000027_P_BU_NAME",
+              "name": "P_BU_NAME",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.apParams.P_BU_NAME}}"
+            },
+            {
+              "id": "1793100000027_P_LEGAL_ENTITY_ID",
+              "name": "P_LEGAL_ENTITY_ID",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.apParams.P_LEGAL_ENTITY_ID}}"
+            }
+          ],
+          "diagram": {
+            "x": 400,
+            "y": 840
+          }
+        },
+        {
+          "id": "1793100000029",
+          "code": "CALL_SUMMARY_BANK_CASH",
+          "type": "EXTERNAL_REST",
+          "metadata": {
+            "name": "Bank Cash by Currency",
+            "externalRestToolCode": "CASH_MONITORING_BI_PUBLISHER_TOOL",
+            "functionName": "Run Consolidated Cash Position"
+          },
+          "outcomes": {
+            "success": "1788253197938"
+          },
+          "inputs": [
+            {
+              "id": "1793100000029_LEGAL_ENTITY_ID",
+              "name": "LEGAL_ENTITY_ID",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.bipLegalEntityId}}"
+            },
+            {
+              "id": "1793100000029_AS_OF_DATE",
+              "name": "AS_OF_DATE",
+              "type": "string",
+              "value": "{{$context.$nodes.BUILD_SUMMARY_PARAMS.$output.result.bipAsOfDate}}"
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"reportBytes\": {\n      \"type\": \"string\"\n    },\n    \"reportContentType\": {\n      \"type\": \"string\"\n    },\n    \"reportFileID\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"reportLocale\": {\n      \"type\": [\"string\", \"null\"]\n    }\n  }\n}",
+          "diagram": {
+            "x": 400,
+            "y": 960
+          }
+        },
+        {
+          "id": "1788253197938",
+          "code": "CALCULATE_EXECUTIVE_SUMMARY",
+          "type": "CODE",
+          "metadata": {
+            "name": "Calculate Executive Summary and Risk",
+            "returnType": "object",
+            "sourceCode": "/* ---------- shared helpers (no regular expressions, safe for Agent Studio) ---------- */\n// ---- turn long notes into short, readable check cards ----\nfunction toCheck(text) {\n  const t = String(text || \"\");\n  let currency = \"\", rest = t;\n  const k = t.indexOf(\": \");\n  if (k === 3 && t.slice(0, 3).toUpperCase() === t.slice(0, 3)) { currency = t.slice(0, 3); rest = t.slice(5); }\n  const low = rest.toLowerCase();\n  let amount = \"\";\n  const words = rest.split(\" \");\n  for (let i = 0; i < words.length; i++) {\n    const w = words[i];\n    const clean = w.split(\",\").join(\"\");\n    if ((w.indexOf(\",\") >= 0 || w.indexOf(\".\") > 0) && clean.length > 0 && !isNaN(Number(clean))) { amount = w; break; }\n  }\n  let title = \"Note\", detail = rest;\n  if (low.indexOf(\"intercompany customers\") >= 0) { title = \"Intercompany customers\"; detail = \"Left out of the top customer lists; still included in receivables totals.\"; }\n  else if (low.indexOf(\"intercompany receipts\") >= 0) { title = \"Intercompany receipts\"; detail = \"Not counted as incoming cash.\"; }\n  else if (low.indexOf(\"more than 90 days\") >= 0) {\n    title = \"Old supplier items (90+ days)\";\n    const a = rest.indexOf(\"(\"), b = rest.indexOf(\" installments)\");\n    detail = (a >= 0 && b > a ? rest.slice(a + 1, b) + \" installments · \" : \"\") + \"Not counted (old open items).\";\n  }\n  else if (low.indexOf(\"wrong due date\") >= 0) { title = \"Wrong due dates\"; detail = \"Not counted. Please correct these invoices in Payables.\"; }\n  else if (low.indexOf(\"no bank account\") >= 0) { title = \"Currency hidden\"; detail = \"No bank account and no receipts, so it is not shown.\"; }\n  else if (low.indexOf(\"no bank balances\") >= 0 || low.indexOf(\"opening bank cash is not included\") >= 0) { title = \"Bank balances missing\"; detail = rest; }\n  else if (low.indexOf(\"receivables are not included\") >= 0) { title = \"Receivables missing\"; detail = rest; }\n  else if (low.indexOf(\"supplier payments are for\") >= 0) { title = \"Legal entity filter\"; detail = rest; }\n  else if (low.indexOf(\"no open receivables\") >= 0 || low.indexOf(\"no payables\") >= 0 || low.indexOf(\"no readable data\") >= 0) { title = \"Data not returned\"; detail = rest; }\n  return { currency: currency || \"ALL\", title: title, amount: amount, detail: detail };\n}\n\n// ---- short, readable chart labels ----\nfunction shortLabel(name) {\n  let t = \" \" + String(name || \"\").toUpperCase() + \" \";\n  const drop = [\"(PVT.)\", \"(PVT)\", \"(PRIVATE)\", \" PVT.\", \" PVT \", \" PRIVATE \", \" LIMITED\", \" LTD.,\", \" LTD.\", \" LTD,\", \" LTD \", \" CO.,\", \"[CUSTOMER]\"];\n  for (let i = 0; i < drop.length; i++) t = t.split(drop[i]).join(\" \");\n  let out = t.split(\" \").filter(function (x) { return x !== \"\"; }).join(\" \");\n  while (out.length && (out.charAt(out.length - 1) === \",\" || out.charAt(out.length - 1) === \"-\")) out = out.slice(0, -1).trim();\n  if (out.length > 22) out = out.slice(0, 21).trim() + \"…\";\n  return out || String(name || \"\");\n}\nfunction weekLabel(iso) {\n  const M = [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"];\n  const p = String(iso || \"\").split(\"-\");\n  return p.length === 3 ? Number(p[2]) + \" \" + M[Number(p[1]) - 1] : String(iso || \"\");\n}\n\nconst TZ_OFFSET_HOURS = 5; // Pakistan time. Change if your users are in another time zone.\nconst BACKSLASH = String.fromCharCode(92);\nfunction localToday() {\n  const d = new Date(Date.now() + TZ_OFFSET_HOURS * 3600000);\n  return d.toISOString().substring(0, 10);\n}\nfunction allDigits(s) {\n  s = String(s);\n  if (s.length === 0) return false;\n  for (let i = 0; i < s.length; i++) { const c = s.charAt(i); if (c < \"0\" || c > \"9\") return false; }\n  return true;\n}\nfunction isIso(s) {\n  s = String(s || \"\");\n  if (s.length !== 10 || s.charAt(4) !== \"-\" || s.charAt(7) !== \"-\") return false;\n  if (!allDigits(s.substring(0, 4)) || !allDigits(s.substring(5, 7)) || !allDigits(s.substring(8, 10))) return false;\n  const d = new Date(s + \"T00:00:00Z\");\n  return !isNaN(d.getTime()) && d.toISOString().substring(0, 10) === s;\n}\nfunction isCurrencyCode(s) {\n  s = String(s || \"\");\n  if (s.length !== 3) return false;\n  for (let i = 0; i < 3; i++) { const c = s.charAt(i); if (c < \"A\" || c > \"Z\") return false; }\n  return true;\n}\nfunction isIdList(s) {\n  const parts = String(s || \"\").split(\",\");\n  if (parts.length === 0) return false;\n  for (let i = 0; i < parts.length; i++) if (!allDigits(parts[i])) return false;\n  return true;\n}\nfunction bipDate(iso) {\n  // YYYY-MM-DD -> MM-DD-YYYY (format used by the BI Publisher data models)\n  const p = String(iso || \"\").split(\"-\");\n  return p.length === 3 ? p[1] + \"-\" + p[2] + \"-\" + p[0] : \"\";\n}\nfunction addDays(iso, n) {\n  const d = new Date(iso + \"T00:00:00Z\");\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().substring(0, 10);\n}\nfunction daysBetween(a, b) {\n  return Math.round((new Date(b + \"T00:00:00Z\") - new Date(a + \"T00:00:00Z\")) / 86400000);\n}\nfunction round2(n) { return Math.round(Number(n || 0) * 100) / 100; }\nfunction fmt(n) {\n  const v = Number(n);\n  if (n === null || n === undefined || n === \"\" || !isFinite(v)) return \"N/A\";\n  const parts = (Math.round(v * 100) / 100).toFixed(2).split(\".\");\n  let intPart = parts[0], sign = \"\";\n  if (intPart.charAt(0) === \"-\") { sign = \"-\"; intPart = intPart.substring(1); }\n  let out = \"\";\n  for (let i = 0; i < intPart.length; i++) {\n    if (i > 0 && (intPart.length - i) % 3 === 0) out += \",\";\n    out += intPart.charAt(i);\n  }\n  return sign + out + \".\" + parts[1];\n}\nfunction num(x) {\n  if (x === null || x === undefined || x === \"\") return null;\n  const n = Number(String(x).split(\",\").join(\"\"));\n  return isFinite(n) ? n : null;\n}\nfunction toText(v) {\n  if (v === null || v === undefined) return \"\";\n  if (typeof v === \"string\") return v;\n  try { return JSON.stringify(v); } catch (e) { return String(v); }\n}\nfunction cleanBase64(s) {\n  // Remove line breaks, spaces and JSON escape pairs with split/join (no per-character loop:\n  // Agent Studio stops a node after 100,000 statements).\n  const junk = [BACKSLASH + \"n\", BACKSLASH + \"r\", BACKSLASH + \"t\", String.fromCharCode(10), String.fromCharCode(13), String.fromCharCode(9), \" \"];\n  for (let i = 0; i < junk.length; i++) s = s.split(junk[i]).join(\"\");\n  return s;\n}\nfunction decodeReport(v) {\n  const text = toText(v);\n  const at = text.indexOf(\"reportBytes\");\n  if (at < 0) return text.indexOf(\"DATA_DS\") >= 0 ? text : \"\";\n  const start = text.indexOf(\">\", at) + 1;\n  if (start <= 0) return \"\";\n  let body;\n  if (text.substring(start, start + 9) === \"<![CDATA[\") {\n    const e = text.indexOf(\"]]>\", start + 9);\n    body = text.substring(start + 9, e < 0 ? text.length : e);\n  } else {\n    const e = text.indexOf(\"<\", start);\n    body = text.substring(start, e < 0 ? text.length : e);\n  }\n  const b64 = cleanBase64(body);\n  if (!b64) return \"\";\n  let bin;\n  try { bin = atob(b64); } catch (e) { return \"\"; }\n  try { return decodeURIComponent(escape(bin)); } catch (e) { return bin; }\n}\nfunction hasFault(xml) {\n  const s = String(xml || \"\");\n  return s.indexOf(\":Fault>\") >= 0 || s.indexOf(\"<Fault>\") >= 0 || s.indexOf(\":Fault \") >= 0;\n}\nfunction decodeEntities(t) {\n  return t.split(\"&lt;\").join(\"<\").split(\"&gt;\").join(\">\").split(\"&quot;\").join('\"').split(\"&apos;\").join(\"'\").split(\"&amp;\").join(\"&\");\n}\nfunction tag(xml, name) {\n  const s = String(xml || \"\");\n  const open = \"<\" + name + \">\";\n  let i = s.indexOf(open), start;\n  if (i >= 0) start = i + open.length;\n  else {\n    i = s.indexOf(\"<\" + name + \" \");\n    if (i < 0) return null;\n    start = s.indexOf(\">\", i) + 1;\n    if (s.charAt(start - 2) === \"/\") return null; // empty element like <TAG />\n  }\n  const end = s.indexOf(\"</\" + name + \">\", start);\n  if (end < 0) return null;\n  let t = s.substring(start, end).trim();\n  if (t === \"\") return null;\n  if (t.substring(0, 9) === \"<![CDATA[\") t = t.substring(9, t.length - 3).trim();\n  return t.indexOf(\"&\") >= 0 ? decodeEntities(t) : t;\n}\nfunction groups(xml) {\n  const s = String(xml || \"\");\n  const out = [];\n  let pos = 0;\n  while (pos < s.length) {\n    let a = s.indexOf(\"<G_1>\", pos);\n    let b = s.indexOf(\"<G_1 \", pos);\n    if (a < 0 || (b >= 0 && b < a)) a = b;\n    if (a < 0) break;\n    const open = s.indexOf(\">\", a) + 1;\n    const close = s.indexOf(\"</G_1>\", open);\n    if (close < 0) break;\n    out.push(s.substring(open, close));\n    pos = close + 6;\n  }\n  return out;\n}\nfunction list(x) {\n  if (Array.isArray(x)) return x.map(function (s) { return String(s).trim(); }).filter(Boolean);\n  const s = String(x === null || x === undefined ? \"\" : x).trim();\n  if (!s || s === \"[]\") return [];\n  if (s.charAt(0) === \"[\") { try { const a = JSON.parse(s); if (Array.isArray(a)) return a.map(function (t) { return String(t).trim(); }).filter(Boolean); } catch (e) {} }\n  return s.split(\"|\").map(function (t) { return t.trim(); }).filter(Boolean);\n}\nfunction norm(s) {\n  let t = String(s || \"\").toUpperCase();\n  const marks = [\".\", \",\", \"(\", \")\", \"-\", \"_\", \"/\", \"&\", \"'\", \":\", \";\", \"#\", \"+\"];\n  for (let i = 0; i < marks.length; i++) t = t.split(marks[i]).join(\" \");\n  return t.split(\" \").filter(function (w) { return w && w !== \"DIVISION\"; }).join(\" \");\n}\nfunction esc(s) { return String(s).split(\"'\").join(\"''\"); }\nfunction hasAny(text, words) {\n  for (let i = 0; i < words.length; i++) if (text.indexOf(words[i]) >= 0) return true;\n  return false;\n}\nfunction numberAfter(text, word) {\n  // returns the first whole number that appears after \"word\" (e.g. \"top 5\" -> 5), or null\n  const i = text.indexOf(word);\n  if (i < 0) return null;\n  let j = i + word.length, digits = \"\";\n  while (j < text.length && text.charAt(j) === \" \") j++;\n  while (j < text.length && text.charAt(j) >= \"0\" && text.charAt(j) <= \"9\") { digits += text.charAt(j); j++; }\n  return digits ? Number(digits) : null;\n}\nfunction parseVar(v, fallback) {\n  if (v === null || v === undefined || v === \"\") return fallback;\n  if (typeof v === \"string\") { try { return JSON.parse(v); } catch (e) { return fallback; } }\n  return v;\n}\nfunction asBool(v) { return v === true || String(v).toLowerCase() === \"true\"; }\nfunction pageWindow(total, size, label) {\n  // \"show more\" support: page comes from the request (0 = first page).\n  let page = 0;\n  try { page = Math.max(0, Math.floor(Number($context.$variables.page || 0))); } catch (e) { page = 0; }\n  const start = page * size;\n  const end = Math.min(total, start + size);\n  let note = \"\";\n  if (total > 0 && start >= total) note = \"There are no more rows. Ask a new question to see a different list.\";\n  else if (total > size || page > 0) {\n    note = \"Showing \" + label + \" \" + (start + 1) + \"-\" + end + \" of \" + total + \".\";\n    note += end < total ? \" Type 'show more' to see the next \" + Math.min(size, total - end) + \".\" : \" This is the end of the list.\";\n  }\n  return { page: page, start: Math.min(start, total), end: end, note: note };\n}\n/* ---------- end shared helpers ---------- */\n\n/* Combines bank cash (CORTEX_CASH_SUMMARY_DM_V1), AR (CORTEX_AR_OUTSTANDING_OVERDUE_DM)\n   and AP (Total Overdue Invoices report) per currency, and scores treasury risk. */\nconst p = $context.$nodes.BUILD_SUMMARY_PARAMS.$output.result || {};\nfunction nodeOut(code) { try { return $context.$nodes[code].$output; } catch (e) { return null; } }\nconst intent = String($context.$variables.intent || \"EXECUTIVE_SUMMARY\");\n\n// ---- Bank cash by currency ----\nconst bankXml = decodeReport(nodeOut(\"CALL_SUMMARY_BANK_CASH\"));\nconst bank = {};\ngroups(bankXml).forEach(function (g) {\n  const c = tag(g, \"CURRENCY_CODE\"); if (!c) return;\n  bank[c] = {\n    booked: num(tag(g, \"TOTAL_BOOKED_BALANCE\")),\n    available: num(tag(g, \"TOTAL_AVAILABLE_BALANCE\")),\n    totalAccounts: num(tag(g, \"TOTAL_ACCOUNTS\")),\n    withoutStatements: num(tag(g, \"ACCOUNTS_WITHOUT_STATEMENTS\")),\n    completeness: tag(g, \"AVAILABLE_DATA_COMPLETENESS\") || tag(g, \"BOOKED_DATA_COMPLETENESS\")\n  };\n});\n\n// ---- AR summary by currency ----\nconst arXml = decodeReport(nodeOut(\"CALL_SUMMARY_AR_DM\"));\nconst ar = {};\ngroups(arXml).forEach(function (g) {\n  const c = tag(g, \"CURRENCY_CODE\"); if (!c) return;\n  ar[c] = {\n    outstanding: num(tag(g, \"TOTAL_OUTSTANDING_AR\")) || 0,\n    overdue: num(tag(g, \"TOTAL_OVERDUE_AR\")) || 0,\n    notYetDue: num(tag(g, \"TOTAL_NOT_YET_DUE_AR\")) || 0,\n    over90: num(tag(g, \"OVERDUE_OVER_90\")) || 0,\n    b1: num(tag(g, \"OVERDUE_1_30\")) || 0,\n    b2: num(tag(g, \"OVERDUE_31_60\")) || 0,\n    b3: num(tag(g, \"OVERDUE_61_90\")) || 0,\n    openCount: num(tag(g, \"OPEN_TRANSACTION_COUNT\"))\n  };\n});\n\n// ---- AR top overdue customers ----\nconst topXml = decodeReport(nodeOut(\"CALL_SUMMARY_AR_TOP_DM\"));\n// Intercompany customers (own group companies) are left out of the \"chase\" list and the concentration check.\n// Add any other group-company name starts here (upper case).\nconst INTERCO_PREFIXES = [\"EXAMPLE TEXTILES\", \"ARTMILL\"];\nfunction isInterco(name) {\n  const n = norm(name);\n  for (let i = 0; i < INTERCO_PREFIXES.length; i++) if (n.indexOf(INTERCO_PREFIXES[i]) === 0) return true;\n  return false;\n}\nconst topCustomers = {};\nconst intercoSeen = {};\ngroups(topXml).forEach(function (g) {\n  const c = tag(g, \"CURRENCY_CODE\") || \"N/A\";\n  const name = (tag(g, \"GROUP_LABEL\") || tag(g, \"GROUP_KEY\") || \"\").trim();\n  if (isInterco(name)) { intercoSeen[c] = true; return; }\n  if (!topCustomers[c]) topCustomers[c] = [];\n  const amt = num(tag(g, \"TOTAL_OVERDUE_AR\")) || 0;\n  const outAmt = num(tag(g, \"TOTAL_OUTSTANDING_AR\"));\n  // The report can return the same customer name twice (two accounts): add them together.\n  const same = topCustomers[c].filter(function (x) { return x.customer.toUpperCase() === name.toUpperCase(); });\n  if (same.length) { same[0].overdue += amt; if (outAmt != null) same[0].outstanding = (same[0].outstanding || 0) + outAmt; }\n  else topCustomers[c].push({ customer: name, overdue: amt, outstanding: outAmt });\n});\n\n// ---- AP from CORTEX_AP_OUTFLOW_DM_V1 (same rules as the supplier payments answer) ----\n// Outstanding = overdue up to 90 days + due in next 30 days + due later + on hold.\n// Items more than 90 days overdue and wrong due dates are reported separately, not counted.\nconst apXml = decodeReport(nodeOut(\"CALL_SUMMARY_AP_BIP\"));\nconst ap = {};\nconst apOld = {};\ngroups(apXml).forEach(function (g) {\n  if (tag(g, \"ROW_TYPE\") !== \"SUMMARY\") return;\n  const c = tag(g, \"CURRENCY_CODE\") || \"N/A\";\n  const overdue = num(tag(g, \"OVERDUE_AMT\")) || 0;\n  ap[c] = {\n    outstanding: overdue + (num(tag(g, \"WINDOW_AMT\")) || 0) + (num(tag(g, \"LATER_AMT\")) || 0) + (num(tag(g, \"HOLD_AMT\")) || 0),\n    overdue: overdue\n  };\n  apOld[c] = { old: num(tag(g, \"OLD_AMT\")) || 0, oldCount: num(tag(g, \"OLD_CNT\")) || 0, invalid: num(tag(g, \"INVALID_AMT\")) || 0 };\n});\n\nconst levels = [\"LOW\", \"MEDIUM\", \"HIGH\"];\nfunction worst(a, b) { return levels.indexOf(a) >= levels.indexOf(b) ? a : b; }\n\nlet currencies = Object.keys(Object.assign({}, bank, ar, ap)).sort();\nif (p.currency) currencies = currencies.filter(function (c) { return c === p.currency; });\n\nlet overall = \"LOW\";\nconst rows = currencies.map(function (c) {\n  const b = bank[c] || null, r = ar[c] || null, a = ap[c] || null;\n  const cash = b ? (b.available != null ? b.available : b.booked) : null;\n  const arOut = r ? r.outstanding : 0, arOver = r ? r.overdue : 0, arNyd = r ? r.notYetDue : 0, over90 = r ? r.over90 : 0;\n  const apOut = a ? a.outstanding : 0, apOver = a ? a.overdue : 0;\n  const risks = [];\n\n  // Liquidity: can cash cover what we owe now / overall?\n  let liq;\n  if (cash != null) {\n    liq = cash < apOver ? \"HIGH\" : (cash < apOut ? \"MEDIUM\" : \"LOW\");\n    risks.push({ category: \"Liquidity\", level: liq, detail: \"Cash \" + fmt(cash) + \" vs overdue payables \" + fmt(apOver) + \" and total payables \" + fmt(apOut) });\n  } else {\n    liq = apOut > arOut * 1.5 && apOut > 0 ? \"HIGH\" : (apOut > arOut ? \"MEDIUM\" : \"LOW\");\n    risks.push({ category: \"Liquidity\", level: liq, detail: \"No bank balance for this currency; payables \" + fmt(apOut) + \" vs receivables \" + fmt(arOut) });\n  }\n  // Collections\n  const arPct = arOut > 0 ? Math.round(arOver / arOut * 1000) / 10 : 0;\n  const coll = arPct > 50 ? \"HIGH\" : (arPct > 25 ? \"MEDIUM\" : \"LOW\");\n  risks.push({ category: \"Overdue receivables\", level: coll, detail: arPct + \"% of receivables overdue (\" + fmt(arOver) + \")\" });\n  // Aging\n  const o90Pct = arOut > 0 ? Math.round(over90 / arOut * 1000) / 10 : 0;\n  const aging = o90Pct > 20 ? \"HIGH\" : (o90Pct > 10 ? \"MEDIUM\" : \"LOW\");\n  risks.push({ category: \"Old receivables (90+ days)\", level: aging, detail: o90Pct + \"% of receivables are more than 90 days overdue (\" + fmt(over90) + \")\" });\n  // Supplier payments\n  const apPct = apOut > 0 ? Math.round(apOver / apOut * 1000) / 10 : 0;\n  const pay = apPct > 30 ? \"HIGH\" : (apPct > 10 ? \"MEDIUM\" : \"LOW\");\n  risks.push({ category: \"Overdue payables\", level: pay, detail: apPct + \"% of payables overdue (\" + fmt(apOver) + \")\" });\n  // Concentration\n  const top = (topCustomers[c] || []).slice().sort(function (x, y) { return y.overdue - x.overdue; });\n  const topPct = arOver > 0 && top.length ? Math.min(100, Math.round(top[0].overdue / arOver * 1000) / 10) : 0;\n  const conc = topPct > 40 ? \"HIGH\" : (topPct > 25 ? \"MEDIUM\" : \"LOW\");\n  risks.push({ category: \"Customer concentration\", level: conc, detail: top.length ? top[0].customer + \" holds \" + topPct + \"% of overdue receivables\" : \"No overdue external customers\" });\n  // Data quality\n  let dq = \"LOW\", dqDetail = \"Bank statements complete\";\n  if (!b) { dq = \"MEDIUM\"; dqDetail = \"No bank balance data for this currency\"; }\n  else if ((b.withoutStatements || 0) > 0 || String(b.completeness || \"\").toUpperCase() === \"PARTIAL\") {\n    dq = \"MEDIUM\"; dqDetail = (b.withoutStatements || 0) + \" of \" + (b.totalAccounts || 0) + \" bank accounts have no statement for the as-of date\";\n  }\n  risks.push({ category: \"Bank data completeness\", level: dq, detail: dqDetail });\n\n  let cur = \"LOW\";\n  risks.forEach(function (x) { cur = worst(cur, x.level); });\n  overall = worst(overall, cur);\n\n  const net = (cash != null ? cash : 0) + arOut - apOut;\n  // Numbers for the app charts (always positive amounts; billions for big currencies, otherwise millions)\n  const big = Math.max(Math.abs(arOut), Math.abs(apOut)) >= 1000000000;\n  const div = big ? 1000000000 : 1000000;\n  function ch(v) { return Math.round((v || 0) / div * 100) / 100; }\n  // Short amounts for the cards (e.g. 36.04M, 14.22B)\n  function sh(v) {\n    if (v === null || v === undefined || !isFinite(Number(v))) return \"N/A\";\n    const n = Number(v), a = Math.abs(n), s = n < 0 ? \"-\" : \"\";\n    if (a >= 1000000000) return s + (a / 1000000000).toFixed(2) + \"B\";\n    if (a >= 1000000) return s + (a / 1000000).toFixed(2) + \"M\";\n    if (a >= 1000) return s + (a / 1000).toFixed(2) + \"K\";\n    return s + a.toFixed(2);\n  }\n  return {\n    currency: c,\n    bankCash: cash != null ? fmt(cash) : \"N/A\",\n    bankDataStatus: b ? (b.completeness || \"COMPLETE\") : \"NOT AVAILABLE\",\n    arOutstanding: fmt(arOut), arOverdue: fmt(arOver), arNotYetDue: fmt(arNyd),\n    apOutstanding: fmt(apOut), apOverdue: fmt(apOver),\n    netPosition: fmt(net), netPositionIsPositive: net >= 0,\n    netIncludesBank: cash != null,\n    bankCashShort: cash != null ? c + \" \" + sh(cash) : \"No bank data\",\n    arOutstandingShort: c + \" \" + sh(arOut), arOverdueShort: c + \" \" + sh(arOver),\n    apOutstandingShort: c + \" \" + sh(apOut), apOverdueShort: c + \" \" + sh(apOver),\n    netPositionShort: c + \" \" + sh(net),\n    arOverduePct: arPct + \"%\", apOverduePct: apPct + \"%\",\n    riskLevel: cur,\n    risks: risks,\n    topOverdueCustomers: top.slice(0, 5).map(function (x, i) {\n      return {\n        rank: i + 1, customer: x.customer, shortName: shortLabel(x.customer), overdue: fmt(x.overdue), overdueChart: ch(x.overdue),\n        overdueShort: c + \" \" + sh(x.overdue),\n        outstandingShort: x.outstanding != null ? c + \" \" + sh(x.outstanding) : \"N/A\",\n        overduePct: x.outstanding ? (Math.round(x.overdue / x.outstanding * 10000) / 100).toFixed(2) + \"%\" : \"N/A\"\n      };\n    }),\n    // Overdue receivables by age, short amounts for the aging cards\n    agingLines: [\n      { bucket: \"1-30 days\", amount: c + \" \" + sh((ar[c] || {}).b1 || 0) },\n      { bucket: \"31-60 days\", amount: c + \" \" + sh((ar[c] || {}).b2 || 0) },\n      { bucket: \"61-90 days\", amount: c + \" \" + sh((ar[c] || {}).b3 || 0) },\n      { bucket: \"Over 90 days\", amount: c + \" \" + sh((ar[c] || {}).over90 || 0) }\n    ],\n    chartUnit: big ? \"billions\" : \"millions\",\n    arOutstandingChart: ch(arOut), arOverdueChart: ch(arOver), arNotYetDueChart: ch(arNyd),\n    apOutstandingChart: ch(apOut), apOverdueChart: ch(apOver),\n    // Chart dataset as records (one record per bar group), the format the app's charts load from\n    arStatusChart: [\n      { status: \"Overdue\", value: ch(arOver) },\n      { status: \"Not yet due\", value: ch(arNyd) }\n    ].filter(function (r) { return r.value > 0; }),\n    positionChart: [\n      { category: \"Receivables\", total: ch(arOut), overdue: ch(arOver) },\n      { category: \"Payables\", total: ch(apOut), overdue: ch(apOver) }\n    ],\n    agingChart: [\n      { bucket: \"1-30 days\", value: ch((ar[c] || {}).b1) },\n      { bucket: \"31-60 days\", value: ch((ar[c] || {}).b2) },\n      { bucket: \"61-90 days\", value: ch((ar[c] || {}).b3) },\n      { bucket: \"Over 90 days\", value: ch((ar[c] || {}).over90) }\n    ],\n    riskChart: risks.map(function (x) { return { area: x.category, level: x.level, score: x.level === \"HIGH\" ? 3 : (x.level === \"MEDIUM\" ? 2 : 1) }; }),\n    apNotOverdueChart: ch(apOut - apOver)\n  };\n});\n\nconst gaps = [];\nif (!bankXml || Object.keys(bank).length === 0) {\n  gaps.push(p.legalEntityStatus === \"RESOLVED\"\n    ? \"No bank balances were returned for \" + p.legalEntityName + \" as of \" + p.asOfDate + \".\"\n    : \"Bank cash is not included because no single legal entity was identified. Ask again with a legal entity name (for example: 'cash position for EXTL').\");\n}\nObject.keys(intercoSeen).sort().forEach(function (c) {\n  if (p.currency && c !== p.currency) return;\n  gaps.push(c + \": intercompany customers (Example Textiles / Artmill companies) are left out of the top overdue customers list. Overdue receivables totals still include them.\");\n});\nif (p.leFilterApplied) {\n  gaps.push(\"Supplier payments are for \" + p.legalEntityName + \" only. Receivables cover all your authorized Business Units, because the receivables report cannot filter by legal entity.\");\n}\nif (!p.arAccessOk) gaps.push(\"Receivables are not included because no authorized Business Units were found for your user.\");\nelse if (Object.keys(ar).length === 0) gaps.push(\"No open receivables were returned.\");\nif (Object.keys(ap).length === 0) gaps.push(\"No payables totals were returned.\");\nObject.keys(apOld).sort().forEach(function (c) {\n  if (p.currency && c !== p.currency) return;\n  if (apOld[c].old > 0) gaps.push(c + \": \" + fmt(apOld[c].old) + \" of supplier items more than 90 days overdue (\" + apOld[c].oldCount + \" installments) is not included in payables (old open items).\");\n  if (apOld[c].invalid > 0) gaps.push(c + \": \" + fmt(apOld[c].invalid) + \" of supplier items has a wrong due date and is not included. Please correct these invoices in Payables.\");\n});\n\n// Dashboard: hide a currency that has no bank account and no receivables (for example CHF with one supplier bill).\nconst hiddenRows = rows.filter(function (r) { return r.bankDataStatus === \"NOT AVAILABLE\" && r.arOutstanding === \"0.00\"; });\nconst shownRows = rows.filter(function (r) { return hiddenRows.indexOf(r) < 0; });\nlet shownOverall = \"LOW\";\nshownRows.forEach(function (r) { shownOverall = worst(shownOverall, r.riskLevel); });\nhiddenRows.forEach(function (r) { gaps.push(r.currency + \": no bank account and no receivables; payables of \" + r.apOutstanding + \" are not shown on the dashboard.\"); });\n\nreturn {\n  intent: intent,\n  asOfDate: p.asOfDate,\n  legalEntity: p.legalEntityStatus === \"RESOLVED\" ? p.legalEntityName : \"Not specified\",\n  overallRiskLevel: shownRows.length ? shownOverall : overall,\n  currencyRows: shownRows.length ? shownRows : rows,\n  dataChecks: gaps.map(toCheck),\n  filterLabel: (p.currency || \"All currencies\"),\n  filterOptions: [\n    { label: \"All currencies\", currency: \"ALL\", selected: !p.currency },\n    { label: \"PKR only\", currency: \"PKR\", selected: p.currency === \"PKR\" },\n    { label: \"USD only\", currency: \"USD\", selected: p.currency === \"USD\" }\n  ],\n  dataGaps: gaps,\n  note: \"Amounts are shown per currency and are never added across currencies. Net position = bank cash + receivables - payables.\"\n};\n"
+          },
+          "outcomes": {
+            "success": "5858238753687"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}",
+          "diagram": {
+            "x": 400,
+            "y": 1080
+          }
+        },
+        {
+          "id": "5858238753687",
+          "code": "DISPLAY_CASH_POSITION",
+          "type": "LLM",
+          "metadata": {
+            "name": "Display Cash Position"
+          },
+          "outcomes": {
+            "success": "end"
+          },
+          "inputs": [
+            {
+              "id": "5858238753687_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": "You are the presentation renderer for the Cash Monitor Oracle Fusion Agentic Application.\n\nUse only the supplied workflow result. Do not perform new calculations. Do not invent, change, aggregate or reinterpret values.\nNever add or compare amounts across currencies. Amounts are already formatted: copy them exactly.\nRender only native configured App Experience widgets. Do not output raw JSON, XML, HTML, Markdown, tables or code.\nDo not write introductory text, commentary, subtitles, descriptions or insights."
+            },
+            {
+              "id": "5858238753687_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "Render the Cash Position dashboard using only:\n\n{{$context.$nodes.CALCULATE_EXECUTIVE_SUMMARY.$output.result}}\n\nDO NOT DRAW ANY CHART. Use only MultiCards, MultiRecord tables and Cards, in this order:\n\n1) ONE MultiCard titled \"Cash Position by Currency · As of {asOfDate} · {legalEntity}\"\nItem source: currencyRows (one card per currency, keep the given order), cards side by side, two per row.\nEach card shows only, in this order:\n- badge: currency (PKR, USD, EUR)\n- heading: \"Risk {riskLevel}\"\n- line: \"Bank cash: {bankCashShort}\"\n- line: \"Receivables: {arOutstandingShort}\"\n- line: \"Overdue receivables: {arOverdueShort} ({arOverduePct})\"\n- line: \"Payables: {apOutstandingShort} · overdue {apOverdueShort}\"\n- line: \"Net position: {netPositionShort}\" (add \" *\" when netIncludesBank is false)\n- one button:\n  if filterLabel is \"All currencies\": text \"View Details\", action ora.Invoke(\"action2\", {\"currency\": \"<this card's currency>\"})\n  otherwise: text \"All currencies\", action ora.Invoke(\"action2\", {\"currency\": \"ALL\"})\n\n2) ONE MultiCard titled \"Overdue Receivables by Age\"\nItem source: currencyRows (one card per currency, keep the given order), cards side by side, two per row.\nEach card shows only:\n- badge: currency\n- heading: \"Overdue by age\"\n- one line per item of agingLines, in the given order: \"<bucket>: <amount>\"\n\n3) For EACH item in currencyRows whose topOverdueCustomers is not empty, ONE MultiRecord table:\nTitle: \"Top 5 External Overdue Customers — <currency>\"\nColumns, in this order: Rank, Customer, Outstanding AR, Overdue AR, Overdue %, Action\nOne row per item of topOverdueCustomers, in the given order:\n- Rank: rank\n- Customer: customer (full name)\n- Outstanding AR: outstandingShort\n- Overdue AR: overdueShort\n- Overdue %: overduePct\n- Action: a button with text \"View Customer\", command ora.Invoke(\"action1\", {\"question\": \"Show overdue invoices for customer <customer>\"})\n\n4) ONE MultiCard titled \"Data checks\"\nItem source: dataChecks (one item per check, keep order). Each item shows only:\n- currency as a badge (show \"All\" when currency is ALL)\n- title as the item heading\n- amount on its own line in bold (skip the line when amount is empty)\n- detail as one short line\nSkip this MultiCard if dataChecks is empty.\n\nRULES\n- No charts of any kind.\n- Copy every value exactly as given. Do not recalculate, round or reformat amounts. Never add amounts across currencies.\n- No subtitles, descriptions, commentary, insights or Key Insights.\n- The only buttons are the card buttons and the \"View Customer\" buttons above. No other actions, links, message lists or forms.\n- If currencyRows is empty, render only ONE Card: \"Cash position is not available right now.\""
+            }
+          ],
+          "diagram": {
+            "x": 400,
+            "y": 1200
+          },
+          "outputSpecification": "",
+          "aiAppOutputSpecification": {
+            "dataDisplay": {
+              "customNotes": "Use only the native multiCardWidget, multiRecordWidget and cardWidget components. Never use chartWidget.\n\nOrder: ONE multiCardWidget \"Cash Position by Currency\" (one card per currency, side by side, each with a View Details or All currencies button); ONE multiCardWidget \"Overdue Receivables by Age\" (one card per currency); for each currency ONE multiRecordWidget \"Top 5 External Overdue Customers — <currency>\" (columns Rank, Customer, Outstanding AR, Overdue AR, Overdue %, Action with a View Customer button); then ONE multiCardWidget \"Data checks\" (items = dataChecks: currency badge, title, bold amount, one-line detail).\n\nCopy values exactly. Never write long paragraphs. Do not create charts, message lists or forms. Do not output raw JSON, XML, HTML or Markdown.",
+              "layouts": [
+                "ORA_LAYOUT_MULTICARD",
+                "ORA_LAYOUT_MULTIRECORD",
+                "ORA_LAYOUT_CARD"
+              ],
+              "enableActions": false
+            }
+          }
+        },
+        {
+          "id": "end",
+          "code": "END",
+          "type": "END",
+          "metadata": {
+            "name": "End",
+            "description": "End of data pipeline"
+          },
+          "outcomes": {},
+          "inputs": [],
+          "diagram": {
+            "x": 400,
+            "y": 1320
+          }
+        }
+      ],
+      "rootNode": "start",
+      "variables": [
+        {
+          "id": "9b60888f-bcd4-42a7-9da3-dd11bb40a9c9",
+          "name": "bip_as_of_date",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "5ca4fa4e-b44c-4d16-9e73-8cab8d31c0ea",
+          "name": "cash_access_status",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "93bc56c6-70ee-4047-be15-1f61eb26fc9e",
+          "name": "authorized_bank_account_ids",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "d3284480-d80c-4ce9-9168-bec5f3ecf213",
+          "name": "authorized_legal_entity_ids",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "1a7d495c-e5ef-45db-84b3-2de8d84ebfc5",
+          "name": "session_username",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "dde87027-1a38-4bd1-b313-7190aeddbd67",
+          "name": "cash_request_scope",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "562d4934-08dd-4d80-87bd-c985f561f303",
+          "name": "bank_account_id",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "b5116168-7bf2-436a-b468-db6963cc2607",
+          "name": "legal_entity_id",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "d84aa490-2601-4c31-bfbd-029d508e61c4",
+          "name": "requested_legal_entity",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "5297f127-0cea-4a96-9a96-25d18ccd03fd",
+          "name": "as_of_date",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "e65193f8-0325-4fab-96e3-43132760ad80",
+          "name": "ap_supplier_totals",
+          "type": "object",
+          "scope": "JOB",
+          "typeSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"additionalProperties\": {\n    \"type\": \"number\"\n  }\n}"
+        },
+        {
+          "id": "cf9e8a58-3749-49d2-a0f9-194f50a37cfb",
+          "name": "ap_invoice_count",
+          "type": "number",
+          "scope": "JOB"
+        },
+        {
+          "id": "1ab95a4c-24f1-4afa-b83a-3f5c4a664b6e",
+          "name": "ap_total_amount",
+          "type": "number",
+          "scope": "JOB"
+        },
+        {
+          "id": "74ee792a-e78d-40d9-b33f-3138aeaf8a10",
+          "name": "ap_has_more",
+          "type": "boolean",
+          "scope": "JOB"
+        },
+        {
+          "id": "085185c2-ae02-4e20-8183-236209887f1b",
+          "name": "ap_offset",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "de29cc6b-217d-4f3d-a948-51574fdf3d44",
+          "name": "ar_customer_totals",
+          "type": "object",
+          "scope": "JOB",
+          "typeSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"additionalProperties\": {\n    \"type\": \"number\"\n  }\n}"
+        },
+        {
+          "id": "e980da28-ca93-4c4f-b523-d57d1b52512e",
+          "name": "ar_overdue_amount",
+          "type": "number",
+          "scope": "JOB"
+        },
+        {
+          "id": "96ce23a7-8a17-41a0-9268-28441d64b06a",
+          "name": "ar_invoice_count",
+          "type": "number",
+          "scope": "JOB"
+        },
+        {
+          "id": "46d0fef9-20a2-4cca-9c56-4addef95fb01",
+          "name": "ar_total_amount",
+          "type": "number",
+          "scope": "JOB"
+        },
+        {
+          "id": "cf91b453-b609-42db-b092-72316e3d6b74",
+          "name": "ar_has_more",
+          "type": "boolean",
+          "scope": "JOB"
+        },
+        {
+          "id": "1061bb92-b2b4-436a-9772-a3ebbd5f4d1d",
+          "name": "ar_offset",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "1f8a1247-08ab-4342-8c14-1e1956e1308c",
+          "name": "totalResults",
+          "type": "boolean",
+          "scope": "JOB"
+        },
+        {
+          "id": "8c38c126-d355-48bb-a378-590a0e9633f7",
+          "name": "offset",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "177cfc7b-9cfb-43cd-abb7-33c698aaad7d",
+          "name": "filtered_invoices",
+          "type": "array",
+          "scope": "CONVERSATION",
+          "typeSpecification": "{\n  \"InvoiceId\": 0,\n  \"InvoiceNumber\": \"\",\n  \"Supplier\": \"\",\n  \"InvoiceAmount\": 0,\n  \"InvoiceCurrency\": \"\",\n  \"BusinessUnit\": \"\",\n  \"LegalEntity\": \"\"\n}"
+        },
+        {
+          "id": "af4d139c-42af-4850-8abe-96cce6b0fbf4",
+          "name": "supplier",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "4064d067-09ca-486b-a3c5-a02eb0e40f05",
+          "name": "error_message",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "df2a688a-39c4-4d43-81ef-8aee7d3a5466",
+          "name": "actions",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "b344fc0d-ea04-4834-916d-a2ce11c7580c",
+          "name": "recommendations",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "8c32a1d0-f064-4017-a753-b65a4d8741a6",
+          "name": "standard_receipts_response",
+          "type": "array",
+          "scope": "CONVERSATION",
+          "typeSpecification": "{\n  \"type\": \"array\",\n  \"items\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"ReceiptId\": {\n        \"type\": \"number\"\n      },\n      \"ReceiptNumber\": {\n        \"type\": \"string\"\n      },\n      \"ReceiptDate\": {\n        \"type\": \"string\"\n      },\n      \"CustomerName\": {\n        \"type\": \"string\"\n      },\n      \"CustomerAccountNumber\": {\n        \"type\": \"string\"\n      },\n      \"Amount\": {\n        \"type\": \"number\"\n      },\n      \"CurrencyCode\": {\n        \"type\": \"string\"\n      },\n      \"ReceiptMethod\": {\n        \"type\": \"string\"\n      },\n      \"Status\": {\n        \"type\": \"string\"\n      },\n      \"BusinessUnit\": {\n        \"type\": \"string\"\n      }\n    }\n  }\n}"
+        },
+        {
+          "id": "a26b479f-b4ad-4853-89c3-39b51b026082",
+          "name": "external_cash_response",
+          "type": "array",
+          "scope": "CONVERSATION",
+          "typeSpecification": "{\n  \"type\": \"array\",\n  \"items\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"ExternalTransactionId\": {\n        \"type\": \"number\"\n      },\n      \"TransactionNumber\": {\n        \"type\": \"string\"\n      },\n      \"BankAccountName\": {\n        \"type\": \"string\"\n      },\n      \"TransactionDate\": {\n        \"type\": \"string\"\n      },\n      \"TransactionType\": {\n        \"type\": \"string\"\n      },\n      \"Amount\": {\n        \"type\": \"number\"\n      },\n      \"CurrencyCode\": {\n        \"type\": \"string\"\n      },\n      \"Status\": {\n        \"type\": \"string\"\n      },\n      \"Reference\": {\n        \"type\": \"string\"\n      },\n      \"Description\": {\n        \"type\": \"string\"\n      }\n    }\n  }\n}"
+        },
+        {
+          "id": "8b76aeb1-2846-4000-aa3b-226967cd37a5",
+          "name": "bank_transfers_response",
+          "type": "array",
+          "scope": "CONVERSATION",
+          "typeSpecification": "{\n  \"type\": \"array\",\n  \"items\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"BankAccountTransferId\": {\n        \"type\": \"number\"\n      },\n      \"BankAccountTransferNumber\": {\n        \"type\": \"number\"\n      },\n      \"FromBankAccountName\": {\n        \"type\": \"string\"\n      },\n      \"ToBankAccountName\": {\n        \"type\": \"string\"\n      },\n      \"FromAmount\": {\n        \"type\": \"number\"\n      },\n      \"FromCurrencyCode\": {\n        \"type\": \"string\"\n      },\n      \"PaymentAmount\": {\n        \"type\": \"number\"\n      },\n      \"PaymentCurrencyCode\": {\n        \"type\": \"string\"\n      },\n      \"TransactionDate\": {\n        \"type\": \"string\"\n      },\n      \"Status\": {\n        \"type\": \"string\"\n      },\n      \"PaymentStatus\": {\n        \"type\": \"string\"\n      },\n      \"BusinessUnit\": {\n        \"type\": \"string\"\n      },\n      \"Memo\": {\n        \"type\": \"string\"\n      }\n    }\n  }\n}"
+        },
+        {
+          "id": "18215c49-76f5-4ac6-90af-03cc17094e58",
+          "name": "bank_accounts_response",
+          "type": "array",
+          "scope": "CONVERSATION",
+          "typeSpecification": "{\n  \"type\": \"array\",\n  \"items\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"BankAccountId\": {\n        \"type\": \"number\"\n      },\n      \"BankAccountName\": {\n        \"type\": \"string\"\n      },\n      \"BankAccountNumber\": {\n        \"type\": \"string\"\n      },\n      \"BankName\": {\n        \"type\": \"string\"\n      },\n      \"BankBranchName\": {\n        \"type\": \"string\"\n      },\n      \"CurrencyCode\": {\n        \"type\": \"string\"\n      },\n      \"CountryCode\": {\n        \"type\": \"string\"\n      },\n      \"AccountOwner\": {\n        \"type\": \"string\"\n      }\n    }\n  }\n}"
+        },
+        {
+          "id": "53797d82-9e22-4823-a372-e87837e9529a",
+          "name": "selected_tool",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "069d78c2-642f-4014-97e9-1d6681d02a8c",
+          "name": "receipt_q",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "04881336-8a0c-466b-b35a-36df9f8e8a2e",
+          "name": "external_cash_q",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "e23324bd-7a62-4ffe-a457-7f400fec9a68",
+          "name": "bank_transfer_q",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "8c36fb2a-76fa-4fac-ab7a-e44be2916f4a",
+          "name": "bank_account_q",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "7e9ab6b4-15c1-4777-9bb6-8ca1a2d392e1",
+          "name": "date_to",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "8d9f226f-c533-4f0c-b982-2a8d8aa3b65c",
+          "name": "date_from",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "7d39c28b-bf51-4aef-813e-67f38352f45c",
+          "name": "currency_code",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "a1405523-b637-47ac-843e-134d283f12b6",
+          "name": "status",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "73e19c24-3310-4622-ac4e-0257d59ed6d0",
+          "name": "bankAccount",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "9a7e7f4d-57e6-4f71-847a-130c793246fb",
+          "name": "ar_records",
+          "type": "array",
+          "scope": "CONVERSATION",
+          "typeSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"customer\": {\n      \"type\": \"string\"\n    },\n    \"invoiceNumber\": {\n      \"type\": \"string\"\n    },\n    \"dueDate\": {\n      \"type\": \"string\"\n    },\n    \"amount\": {\n      \"type\": \"number\"\n    },\n    \"currency\": {\n      \"type\": \"string\"\n    }\n  }\n}"
+        },
+        {
+          "id": "2f94047a-7a4b-4f9d-811e-3b06c1887034",
+          "name": "business_unit",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "8c7b0be8-19e3-46bb-b0ab-faa897078ee8",
+          "name": "customer",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "444911f2-f428-471d-be59-5172f83255df",
+          "name": "ap_installment_records",
+          "type": "array",
+          "scope": "CONVERSATION",
+          "typeSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"invoiceId\": {\n      \"type\": \"number\"\n    },\n    \"invoiceNumber\": {\n      \"type\": \"string\"\n    },\n    \"supplier\": {\n      \"type\": \"string\"\n    },\n    \"supplierSite\": {\n      \"type\": \"string\"\n    },\n    \"businessUnit\": {\n      \"type\": \"string\"\n    },\n    \"currency\": {\n      \"type\": \"string\"\n    },\n    \"installment\": {\n      \"type\": \"number\"\n    },\n    \"dueDate\": {\n      \"type\": \"string\"\n    },\n    \"amount\": {\n      \"type\": \"number\"\n    },\n    \"onHold\": {\n      \"type\": \"boolean\"\n    }\n  }\n}"
+        },
+        {
+          "id": "636bfc40-d68c-4b0f-8b6f-e52aff9ba327",
+          "name": "onlyData",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "939f56d3-ed40-48b9-8396-57f4ed28ac1f",
+          "name": "limit",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "2dfab65e-d7b2-419a-8035-6f81536d8fdc",
+          "name": "expand",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "348b3a6e-e765-49df-9cae-0f077984ad34",
+          "name": "fields",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "3c1be62b-b05d-431e-8174-f928d7aa91f2",
+          "name": "q",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "9746e22c-8462-4984-ac3b-342500d7de4a",
+          "name": "forecast_days",
+          "type": "number",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "4cc15180-6cdd-43cc-b244-6c0648636a1f",
+          "name": "intent",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "f494f9d6-a430-450b-a00c-f19fc62154e7",
+          "name": "bank_account",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "69d69247-aa39-4e13-8395-32c85f8966c8",
+          "name": "final_response",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "f8ac28e8-6dcc-4ea4-8a7b-473d29e02aa1",
+          "name": "analysis_result",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "0dc7b093-f622-4113-b1de-155931682fab",
+          "name": "decoded_xml",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "40c26d0d-c217-4b4b-a2dc-a6bc078975db",
+          "name": "report_bytes",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "e0bd04bb-0f81-447c-a988-18b0f4da3db3",
+          "name": "api_response",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "0a1ec227-5757-4163-94c6-e669c53e86a6",
+          "name": "user_query",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "e145bbb0-a546-5ce7-8682-3964bcfbab15",
+          "name": "period",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "363a08b7-52f5-5ee7-9ad0-ba21c18896d6",
+          "name": "analysis_view",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "e6b72fa7-2e1b-53ee-b41b-a9e13f98f8fb",
+          "name": "authorized_bu_ids",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "3a8fea5b-5b5e-52f4-807c-d221ff9dfb7b",
+          "name": "authorized_bu_list",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "ebb752f8-1776-5cc9-94e0-268d0715c2a8",
+          "name": "bu_access_status",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "e97ce89f-eaca-59c3-886b-58f35fb2bc48",
+          "name": "le_resolution_status",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "2e0d2851-f98f-577f-a94e-17c675bc954d",
+          "name": "le_message",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "a971dfe3-9406-5d65-9fc5-8ee8a977bccd",
+          "name": "legal_entity_name",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "48b57c59-ebba-5137-960f-9508e64f691d",
+          "name": "bip_legal_entity_id",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "a061e62e-7365-5e13-a472-202088167118",
+          "name": "top_n",
+          "type": "number",
+          "scope": "JOB"
+        },
+        {
+          "id": "5448977a-3a28-57f8-962d-5276d725aec0",
+          "name": "page",
+          "type": "number",
+          "scope": "JOB"
+        },
+        {
+          "id": "38d1acaf-2cbd-5e3d-a824-ee2e1e254118",
+          "name": "last_request",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "af8ece44-9815-55d3-b0e8-426d818983d4",
+          "name": "paging_note",
+          "type": "string",
+          "scope": "JOB"
+        },
+        {
+          "id": "081d46b4-45ff-51fb-b30e-16e55d7e5371",
+          "name": "dash_currency",
+          "type": "string",
+          "scope": "CONVERSATION"
+        },
+        {
+          "id": "9ecd0783-3583-5876-9007-d7b78437c0d4",
+          "name": "dash_days",
+          "type": "number",
+          "scope": "CONVERSATION"
+        }
+      ],
+      "errorHandlers": []
+    },
+    "modelConfiguration": {
+      "code": "ORA_MODEL_GPT_5_6_LUNA",
+      "modelName": "GPT-5.6 Luna (Premium)",
+      "model": "OCI_GPT_5_6_LUNA",
+      "provider": "CERT_PREMIUM",
+      "modelProperties": {
+        "max_completion_tokens": 32000,
+        "reasoning_effort": "medium",
+        "verbosity": "medium"
+      }
+    },
+    "humanApprovalFlag": false,
+    "waitFlag": false,
+    "triggers": [
+      {
+        "type": "REST",
+        "inputs": []
+      }
+    ],
+    "deletedTriggerTypes": [],
+    "answerInUserLanguage": true,
+    "userLanguagePrompt": "",
+    "chatExpTPFileUploadEnabledFlag": false,
+    "chatExpThirdPartyDetails": [],
+    "defaultModelConfiguration": "ORA_MODEL_CONFIG_PREMIUM_OPEN_AI_GPT_4_1_MINI",
+    "diagram": {
+      "orientation": "vertical",
+      "commentNodes": []
+    }
+  },
+  "status": "PUBLISHED",
+  "version": 13,
+  "family": "FIN",
+  "product": "CASH_MANAGEMENT",
+  "customFlag": false,
+  "aiAppsCompatibleFlag": true,
+  "hiddenFlag": false,
+  "seededFlag": false,
+  "useCaseId": "NA",
+  "accessModifier": "public",
+  "architecture": "data_pipeline",
+  "isTemplate": false,
+  "firstStarterQuestion": "",
+  "secondStarterQuestion": "",
+  "thirdStarterQuestion": "",
+  "followupEnabledFlag": false,
+  "followupPrompt": "The user just asked: {{$context.$variables.user_query}}\nPaging status of the answer: {{$context.$variables.paging_note}}\n\nCreate follow-up buttons for the user, using these rules:\n\n1. If the paging status contains the words \"show more\", the FIRST question must be exactly: Show more\n   If the paging status is empty or does not contain \"show more\", do NOT include \"Show more\".\n2. Add short, useful follow-up questions related to what the user just asked, so the total is 3 questions.\n   Only suggest questions this agent can answer: supplier payments, receivables (top overdue customers, aging,\n   overdue invoices), bank balances by currency, bank account balance / reconciliation, bank transfers,\n   external cash transactions, cash forecast, latest cash position, accounts that need attention.\n   Good examples: \"Supplier payments in USD\", \"Top 10 overdue customers\", \"AR aging for Spinning\",\n   \"Cash forecast next 30 days\", \"Show accounts that require immediate attention\".\n   Keep each question under 8 words. Never repeat the question the user just asked.\n\nReturn ONLY a JSON array, no markdown, no explanation, exactly in this format:\n[{\"question\": \"Show more\"}, {\"question\": \"<second question>\"}, {\"question\": \"<third question>\"}]"
+}
