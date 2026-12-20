@@ -20,6 +20,11 @@
 | Form → supplier → approval → BU setup, fully automatic | Plain-English sales questions → SQL, forecasts, pandas analysis | One chat for AP, AR, bank balances, transfers and cash forecast |
 | **Live in production** | XGBoost forecasting via FastAPI | 6 intent branches |
 
+<p align="center">
+  <img src="agents/supplier-creation-agent/assets/supplier_creation_demo.gif" alt="Supplier Creation Agent demo" width="100%">
+  <br><sub>🎬 Supplier Creation Agent running in Agent Studio with a test supplier form</sub>
+</p>
+
 ---
 
 ## 🧩 The agents
