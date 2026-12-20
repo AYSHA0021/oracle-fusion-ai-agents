@@ -58,9 +58,28 @@ flowchart LR
 
 ---
 
-## 🔒 About this repository
+## 📦 What's in this repository
 
-These agents were built as part of my role as **AI Engineer at Artistic Milliners**. The workflows, prompts, code and business data belong to the company, so they are **not published here**. This repository documents what each agent does, how it is designed, and my contribution.
+These agents were built as part of my role as **AI Engineer at Artistic Milliners**. Each agent folder has a design write-up and a **cleaned copy of the Oracle AI Agent Studio export**: workflows (`.wf`), tools (`.tool`), business objects (`.bo`) and agentic app definitions. You can read the full LLM prompts, routing logic and JavaScript code nodes.
+
+| Folder | Contents |
+|---|---|
+| [`agents/supplier-creation-agent/agent-studio-export`](agents/supplier-creation-agent/agent-studio-export) | Supplier Creation workflow, chat-based Supplier Management workflow, 12 business objects, 8 tools, deep link |
+| [`agents/sales-analytics-agent/agent-studio-export`](agents/sales-analytics-agent/agent-studio-export) | Sales agent + sales analytics workflows, SQL / forecast / Python tools, agentic app |
+| [`agents/sales-analytics-agent/forecast-api`](agents/sales-analytics-agent/forecast-api) | XGBoost volume forecast service (FastAPI, Docker, retraining, drift tracking), runs on fake sample data |
+| [`agents/cash-monitoring-agent/agent-studio-export`](agents/cash-monitoring-agent/agent-studio-export) | Cash Monitoring agent, cash forecast and cash position dashboard workflows, BI Publisher tools, agentic app |
+
+### 🔒 What was removed
+
+The exports were cleaned before publishing:
+- Oracle pod addresses → `your-pod.fa.ocs.oraclecloud.com` placeholders
+- BI Publisher credentials → `{{BIP_USERNAME}}` / `{{BIP_PASSWORD}}`
+- Sample REST responses (real supplier records) → removed
+- Internal Oracle IDs → fake IDs (`999000…`)
+- Company, legal entity, supplier and people names, emails and internal paths → placeholders
+- Real sales history and trained models → replaced with a generated fake dataset
+
+To import a workflow into your own Agent Studio, zip an agent's `src` folder and replace the placeholders first.
 
 ---
 
