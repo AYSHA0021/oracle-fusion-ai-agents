@@ -1,0 +1,34 @@
+{
+  "supportedObjectId": "999000000000005",
+  "$context": {
+    "etag": "19"
+  },
+  "name": "Get User Session Details V2",
+  "description": "use this tool to get the user session detials like name, person number, server time and person ID.",
+  "objectCode": "ORA_HCM_BENEFITS_GETUSERSESSIONDETAILSV2",
+  "family": "HCM",
+  "product": "BENEFITS",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/hcmRestApi/resources/11.13.18.05/",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "tools": [
+      {
+        "name": "Get_User_Session_Details",
+        "description": "use this function to get the user session details, server time.",
+        "operationType": "GET",
+        "resourcePath": "/hcmRestApi/resources/11.13.18.05/selfDetails?fields=Username&onlyData=true",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [],
+        "sampleQueries": []
+      }
+    ]
+  }
+}
