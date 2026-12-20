@@ -1,0 +1,46 @@
+{
+  "supportedObjectId": "999000000000020",
+  "$context": {
+    "etag": "12"
+  },
+  "name": "Get Existing Supplier Address",
+  "description": "Retrieves existing supplier addresses for a supplier using SupplierId to determine whether an address already exists before creating a new one.",
+  "objectCode": "ORA_SCM_INVENTORYM_GETEXISTINGSUPPLIERADDRESS",
+  "family": "SCM",
+  "product": "INVENTORY_MANAGEMENT",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "Get_Existing_Supplier_Address",
+        "description": "Retrieves existing supplier addresses for the specified SupplierId.",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{SupplierId}/child/addresses",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "SupplierId",
+            "dataType": "string",
+            "description": "supplierid",
+            "id": 2,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      }
+    ]
+  }
+}

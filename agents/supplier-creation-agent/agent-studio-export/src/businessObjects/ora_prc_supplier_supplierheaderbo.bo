@@ -1,0 +1,200 @@
+{
+  "supportedObjectId": "999000000000013",
+  "$context": {
+    "etag": "26"
+  },
+  "name": "Supplier Header BO",
+  "description": "Business object for creating supplier header records in Oracle Fusion Procurement.",
+  "objectCode": "ORA_PRC_SUPPLIER_SUPPLIERHEADERBO",
+  "family": "PRC",
+  "product": "SUPPLIER",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "Create_Supplier_Header",
+        "description": "Sample successful response returned after creating a supplier header in Oracle Fusion Procurement.",
+        "operationType": "POST",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "   {\n     \"Supplier\": \"{Supplier}\",\n     \"TaxOrganizationTypeCode\": \"CORPORATION\",\n     \"SupplierTypeCode\": \"SERVICES\",\n     \"BusinessRelationshipCode\": \"PROSPECTIVE\",\n     \"OneTimeSupplierFlag\": false,\n     \"TaxpayerCountry\": \"Pakistan\",\n     \"TaxpayerId\": \"{TaxpayerId}\",\n     \"ChiefExecutiveName\": \"{ChiefExecutiveName}\",\n     \"Alias\": \"{Alias}\"\n   }",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "Supplier",
+            "dataType": "string",
+            "description": "supplier",
+            "id": 2,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "TaxpayerId",
+            "dataType": "string",
+            "description": "taxpayer_id",
+            "id": 3,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "ChiefExecutiveName",
+            "dataType": "string",
+            "description": "ChiefExecutiveName",
+            "id": 4,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "Alias",
+            "dataType": "string",
+            "description": "Alias",
+            "id": 5,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "check_supplier_duplicate",
+        "description": "this will check suppier duplicate ",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers?q=UPPER(Supplier) LIKE UPPER('%{supplierName}%')&fields=Supplier,SupplierId,SupplierNumber&onlyData=true",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "supplierName",
+            "dataType": "string",
+            "description": ".",
+            "id": 8,
+            "isToken": true,
+            "location": "query",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "CheckSiteOpen",
+        "description": "this will check site open or not",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{suppliers}/child/sites",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "suppliers",
+            "dataType": "string",
+            "description": "supplier",
+            "id": 11,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "Check_Assignment_Assign",
+        "description": "This will check Assignment Assign",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{Supplier_id}/child/sites/{supplier_site_id}/child/assignments",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "Supplier_id",
+            "dataType": "string",
+            "description": "supplier id",
+            "id": 14,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "supplier_site_id",
+            "dataType": "string",
+            "description": "supplier site id",
+            "id": 15,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "UpdateSupplierAlias",
+        "description": "Updates the Alias of a supplier (used as the site setup marker).",
+        "operationType": "PATCH",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{SupplierId}",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "   {\n     \"Alias\": \"{Alias}\"\n   }",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "SupplierId",
+            "dataType": "string",
+            "description": "supplier_id",
+            "id": 18,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "Alias",
+            "dataType": "string",
+            "description": "alias",
+            "id": 19,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "GetSuppliersReadyForSetup",
+        "description": "     Returns approved (Spend Authorized) suppliers whose Alias starts with AGENT_SITES, i.e. waiting for post-approval site setup.",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers?q=BusinessRelationshipCode='SPEND_AUTHORIZED'&fields=SupplierId,SupplierNumber,Supplier,Alias,Status,BusinessRelationshipCode,LastUpdateDate&orderBy=LastUpdateDate:desc&limit=500&onlyData=true",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [],
+        "headers": {
+          "REST-Framework-Version": "4"
+        },
+        "sampleQueries": []
+      }
+    ]
+  }
+}

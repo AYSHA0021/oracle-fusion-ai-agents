@@ -1,0 +1,46 @@
+{
+  "supportedObjectId": "999000000000023",
+  "$context": {
+    "etag": "19"
+  },
+  "name": "GET bank businees",
+  "description": "Retrieves the Oracle Fusion bank master record using the bank name extracted from the supplier document and returns the BankPartyId required for external bank account creation.",
+  "objectCode": "ORA_PRC_SUPPLIER_GETBANKBUSINEES",
+  "family": "PRC",
+  "product": "SUPPLIER",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "get_bank_business",
+        "description": "this will get business of bank",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/cashBanksLOV?q=BankName='{BankName}'",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "BankName",
+            "dataType": "string",
+            "description": "bank name",
+            "id": 2,
+            "isToken": true,
+            "location": "query",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "supportedObjectId": "999000000000021",
+  "$context": {
+    "etag": "19"
+  },
+  "name": "create_external_payees",
+  "description": "this will create external payees",
+  "objectCode": "ORA_PRC_SUPPLIER_CREATEEXTERNALPAYEES",
+  "family": "PRC",
+  "product": "SUPPLIER",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "external_payees",
+        "description": "external pyess post api ",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/paymentsExternalPayees?finder=ExternalPayeeSearch;Intent=Supplier,PayeePartyIdentifier={PayeePartyIdentifier}",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "{}",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "PayeePartyIdentifier",
+            "dataType": "string",
+            "description": "payee party identifire",
+            "id": 2,
+            "isToken": true,
+            "location": "query",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "get_bank_branch",
+        "description": "it wil get branch of bank",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/cashBankBranchesLOV?q=BankName='{BankName}'",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "BankName",
+            "dataType": "string",
+            "description": "Bankname",
+            "id": 5,
+            "isToken": true,
+            "location": "query",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "create_external_bank_account",
+        "description": "this will create external bank accoutn",
+        "operationType": "POST",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/externalBankAccounts",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "{\n  \"BankAccountNumber\": \"{bankAccountNumber}\",\n  \"BankAccountName\": \"{bankAccountTitle}\",\n  \"CountryCode\": \"{countryCode}\",\n  \"BankIdentifier\": \"{BankPartyId}\",\n  \"BankBranchIdentifier\": \"{BranchPartyId}\",\n  \"PartyId\": \"{SupplierPartyId}\",\n  \"Intent\": \"Supplier\",\n  \"accountOwners\": [\n    {\n      \"AccountOwnerPartyIdentifier\": \"{SupplierPartyId}\",\n      \"Intent\": \"Supplier\"\n    }\n  ]\n}",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "bankAccountNumber",
+            "dataType": "string",
+            "description": "bankaccountnumber",
+            "id": 8,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "bankAccountTitle",
+            "dataType": "string",
+            "description": "bankaccounttitle",
+            "id": 9,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "countryCode",
+            "dataType": "string",
+            "description": "countrycode",
+            "id": 10,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "BankPartyId",
+            "dataType": "string",
+            "description": "bankpartyid",
+            "id": 11,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "BranchPartyId",
+            "dataType": "string",
+            "description": "branchpartyid",
+            "id": 12,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "SupplierPartyId",
+            "dataType": "string",
+            "description": "supplierpartyid",
+            "id": 13,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      }
+    ]
+  }
+}

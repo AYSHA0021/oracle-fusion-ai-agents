@@ -1,0 +1,225 @@
+{
+  "supportedObjectId": "999000000000017",
+  "$context": {
+    "etag": "25"
+  },
+  "name": "site assignment",
+  "description": "this open site for supplier",
+  "objectCode": "ORA_PRC_SUPPLIER_SITEASSIGNMENT",
+  "family": "PRC",
+  "product": "SUPPLIER",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "site_assignment",
+        "description": "this create site assignment ",
+        "operationType": "POST",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{supplier_id}/child/sites",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "{\n  \"SupplierSite\": \"{site_check}\",\n  \"ProcurementBUId\": \"{ProcurementBUId}\",\n  \"SupplierAddressId\": \"{SupplierAddressId}\",\n  \"SupplierAddressName\": \"PRIMARY\",\n  \"SitePurposePurchasingFlag\": true,\n  \"SitePurposePayFlag\": true\n}",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "supplier_id",
+            "dataType": "string",
+            "description": "abc",
+            "id": 2,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "site_check",
+            "dataType": "string",
+            "description": "abc",
+            "id": 3,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "ProcurementBUId",
+            "dataType": "string",
+            "description": "ABC",
+            "id": 4,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "SupplierAddressId",
+            "dataType": "string",
+            "description": "abc",
+            "id": 5,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "assignment_assign",
+        "description": "this assign assignment ",
+        "operationType": "POST",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{supplier_id}/child/sites/{supplier_site_id}/child/assignments",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "{\n  \"ClientBUId\": \"{ClientBUId}\",\n  \"BillToBUId\": \"{BillToBUId}\"\n}",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "supplier_id",
+            "dataType": "string",
+            "description": "abc",
+            "id": 8,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "supplier_site_id",
+            "dataType": "string",
+            "description": "abc",
+            "id": 9,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "ClientBUId",
+            "dataType": "string",
+            "description": "abc",
+            "id": 10,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "BillToBUId",
+            "dataType": "string",
+            "description": "abc",
+            "id": 11,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "LiabilityDistributionId",
+        "description": "this put the vlaue of liability distribution id ",
+        "operationType": "PATCH",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{supplier_id}/child/sites/{supplier_sitre_id}/child/assignments/{assignment_id}",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "{\n  \"LiabilityDistributionId\": \"{LiabilityDistributionId}\",\n  \"PrepaymentDistributionId\": \"{PrepaymentDistributionId}\"\n}",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "supplier_id",
+            "dataType": "string",
+            "description": "abc",
+            "id": 14,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "supplier_sitre_id",
+            "dataType": "string",
+            "description": "abc",
+            "id": 15,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "assignment_id",
+            "dataType": "string",
+            "description": "abc",
+            "id": 16,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "LiabilityDistributionId",
+            "dataType": "string",
+            "description": "abc",
+            "id": 17,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "PrepaymentDistributionId",
+            "dataType": "string",
+            "description": "abc",
+            "id": 18,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "GetExistingSiteAssignments",
+        "description": "get existing supplier site id ",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{SupplierId}/child/sites/{SiteId}/child/assignments",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "SupplierId",
+            "dataType": "string",
+            "description": "supplierid",
+            "id": 21,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "SiteId",
+            "dataType": "string",
+            "description": "siteid",
+            "id": 22,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      }
+    ]
+  }
+}

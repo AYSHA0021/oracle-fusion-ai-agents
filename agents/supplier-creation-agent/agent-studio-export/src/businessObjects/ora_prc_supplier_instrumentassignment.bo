@@ -1,0 +1,79 @@
+{
+  "supportedObjectId": "999000000000016",
+  "$context": {
+    "etag": "17"
+  },
+  "name": "INSTRUMENT_ASSIGNMENT",
+  "description": "Assigns the supplier external bank account to the supplier external payee for disbursement payments. It uses the PayeeId and BankAccountId and returns the PaymentInstrumentAssignmentId.",
+  "objectCode": "ORA_PRC_SUPPLIER_INSTRUMENTASSIGNMENT",
+  "family": "PRC",
+  "product": "SUPPLIER",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "CREATE_INSTRUMENT_ASSIGNMENT",
+        "description": "create instrument assignmnt",
+        "operationType": "POST",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/instrumentAssignments",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "{\n  \"PaymentPartyId\": \"{PaymentPartyId}\",\n  \"PaymentInstrumentId\": \"{PaymentInstrumentId}\",\n  \"PaymentFlow\": \"DISBURSEMENTS\",\n  \"PaymentInstrumentType\": \"BANKACCOUNT\",\n  \"Intent\": \"Supplier\"\n}\n",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "PaymentPartyId",
+            "dataType": "string",
+            "description": "payment party id",
+            "id": 2,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "PaymentInstrumentId",
+            "dataType": "string",
+            "description": "payment instrument id",
+            "id": 3,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "GetExistingBankInstrument",
+        "description": "GetExistingBankInstrumnet",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/instrumentAssignments?finder=PaymentInstrumentAttributes;Intent=Supplier,PaymentPartyId={PayeeId}",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "PayeeId",
+            "dataType": "string",
+            "description": "Payeeid",
+            "id": 6,
+            "isToken": true,
+            "location": "query",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      }
+    ]
+  }
+}

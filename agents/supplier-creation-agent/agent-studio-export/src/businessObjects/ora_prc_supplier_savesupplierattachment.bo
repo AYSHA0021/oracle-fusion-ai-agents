@@ -1,0 +1,67 @@
+{
+  "supportedObjectId": "999000000000018",
+  "$context": {
+    "etag": "14"
+  },
+  "name": "SAVE_SUPPLIER_ATTACHMENT",
+  "description": "Saves the original uploaded supplier registration PDF as an attachment on the created supplier record.",
+  "objectCode": "ORA_PRC_SUPPLIER_SAVESUPPLIERATTACHMENT",
+  "family": "PRC",
+  "product": "SUPPLIER",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "CREATE_SUPPLIER_ATTACHMENT",
+        "description": "Creates a PDF attachment against the supplier record.",
+        "operationType": "POST",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{SupplierId}/child/attachments",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "{\n  \"DatatypeCode\": \"FILE\",\n  \"FileName\": \"{FileName}\",\n  \"CategoryName\": \"FROM_SUPPLIER\",\n  \"UploadedFileContentType\": \"application/pdf\",\n  \"ContentRepositoryFileShared\": \"false\",\n  \"Title\": \"Supplier Registration Form\",\n  \"Description\": \"Original supplier onboarding form\",\n  \"FileContents\": \"{FileContents}\"\n}",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "SupplierId",
+            "dataType": "string",
+            "description": "Supplier ID of the supplier record where the attachment will be saved.",
+            "id": 2,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "FileName",
+            "dataType": "string",
+            "description": "filename",
+            "id": 3,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "FileContents",
+            "dataType": "string",
+            "description": "Base64 encoded content of the uploaded supplier document.",
+            "id": 4,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      }
+    ]
+  }
+}

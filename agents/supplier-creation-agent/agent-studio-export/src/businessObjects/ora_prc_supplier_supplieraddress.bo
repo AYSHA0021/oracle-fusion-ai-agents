@@ -1,0 +1,107 @@
+{
+  "supportedObjectId": "999000000000015",
+  "$context": {
+    "etag": "20"
+  },
+  "name": "SUPPLIER_ADDRESS",
+  "description": "Creates and manages supplier address records for an existing Oracle Fusion supplier using the Suppliers Addresses REST resource",
+  "objectCode": "ORA_PRC_SUPPLIER_SUPPLIERADDRESS",
+  "family": "PRC",
+  "product": "SUPPLIER",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{SupplierId}/child/addresses",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "create_supplier_address",
+        "description": "creating supplier addresss in respect supplier id ",
+        "operationType": "POST",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{SupplierId}/child/addresses",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "{\n  \"AddressName\": \"PRIMARY\",\n  \"CountryCode\": \"{CountryCode}\",\n  \"AddressLine1\": \"{supplierAddress}\",\n  \"City\": \"{City}\",\n  \"Country\": \"{Country}\",\n  \"Province\" : \"{Province}\",\n  \"PostalCode\":\"{PostalCode}\",\n  \"AddressPurposeOrderingFlag\": true,\n  \"AddressPurposeRemitToFlag\": true,\n  \"AddressPurposeRFQOrBiddingFlag\": false\n}",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "SupplierId",
+            "dataType": "string",
+            "description": "this is supplier id",
+            "id": 2,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "CountryCode",
+            "dataType": "string",
+            "description": "CountryCode",
+            "id": 3,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "supplierAddress",
+            "dataType": "string",
+            "description": "supplier address",
+            "id": 4,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "City",
+            "dataType": "string",
+            "description": "city",
+            "id": 5,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "Country",
+            "dataType": "string",
+            "description": "country",
+            "id": 6,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "Province",
+            "dataType": "string",
+            "description": "province",
+            "id": 7,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "PostalCode",
+            "dataType": "string",
+            "description": "postal code",
+            "id": 8,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      }
+    ]
+  }
+}

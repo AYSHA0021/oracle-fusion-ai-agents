@@ -1,0 +1,129 @@
+{
+  "supportedObjectId": "999000000000019",
+  "$context": {
+    "etag": "19"
+  },
+  "name": "Supplier Contact BO",
+  "description": "Business object for creating and managing supplier contact records in Oracle Fusion using extracted supplier registration data.",
+  "objectCode": "ORA_PRC_SUPPLIER_SUPPLIERCONTACTBO",
+  "family": "PRC",
+  "product": "SUPPLIER",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "Create_Supplier_Contact",
+        "description": "Creates a supplier contact for an existing supplier in Oracle Fusion Procurement.",
+        "operationType": "POST",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{SupplierId}/child/contacts",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "bodyTemplate": "{\n  \"FirstName\": \"{FirstName}\",\n  \"MiddleName\": \"{MiddleName}\",\n  \"LastName\": \"{LastName}\",\n  \"Email\": \"{Email}\",\n  \"PhoneNumber\": \"{PhoneNumber}\",\n  \"MobileNumber\": \"{MobileNumber}\"\n}",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "SupplierId",
+            "dataType": "string",
+            "description": "Unique identifier of the supplier for which the contact record will be created.",
+            "id": 2,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "FirstName",
+            "dataType": "string",
+            "description": "first name",
+            "id": 3,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "MiddleName",
+            "dataType": "string",
+            "description": "middle name",
+            "id": 4,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "LastName",
+            "dataType": "string",
+            "description": "last name",
+            "id": 5,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "Email",
+            "dataType": "string",
+            "description": "email",
+            "id": 6,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "PhoneNumber",
+            "dataType": "string",
+            "description": "phone number",
+            "id": 7,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          },
+          {
+            "name": "MobileNumber",
+            "dataType": "string",
+            "description": "mibile number",
+            "id": 8,
+            "isToken": true,
+            "location": "body",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      },
+      {
+        "name": "GetExistingSupplierContact",
+        "description": "Get Existing Supplier details",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{SupplierId}/child/contacts",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "SupplierId",
+            "dataType": "string",
+            "description": "suppplierid",
+            "id": 11,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      }
+    ]
+  }
+}

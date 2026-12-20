@@ -1,0 +1,46 @@
+{
+  "supportedObjectId": "999000000000022",
+  "$context": {
+    "etag": "9"
+  },
+  "name": "Supplier Sites Lookup",
+  "description": "Description:\nRetrieves existing supplier sites for a supplier to verify whether supplier site information is available.",
+  "objectCode": "ORA_PRC_SUPPLIER_SUPPLIERSITESLOOKUP",
+  "family": "PRC",
+  "product": "SUPPLIER",
+  "objectSource": "ADF_BC",
+  "restResourcePath": "/fscmRestApi/resources/11.13.18.05",
+  "restResourceIdentifier": "-1",
+  "seededFlag": false,
+  "mandatoryFlag": false,
+  "objectProperties": {
+    "jsonSchemaName": "supportedObjectProperties",
+    "jsonSchemaVersion": 1,
+    "baseUrlTMKey": "",
+    "serviceNameOverride": "",
+    "tools": [
+      {
+        "name": "GetExistingSupplierSites",
+        "description": "Retrieves all existing sites for the specified supplier.",
+        "operationType": "GET",
+        "resourcePath": "/fscmRestApi/resources/11.13.18.05/suppliers/{SupplierId}/child/sites?limit=500&onlyData=true",
+        "resourceType": "ADF_BC_FIXED_QUERY",
+        "useNativeAuthentication": true,
+        "type": "BUS_OBJECT",
+        "parameterDefinitions": [
+          {
+            "name": "SupplierId",
+            "dataType": "string",
+            "description": "supplier id",
+            "id": 2,
+            "isToken": true,
+            "location": "path",
+            "source": "placeholder",
+            "defaultValue": ""
+          }
+        ],
+        "sampleQueries": []
+      }
+    ]
+  }
+}
