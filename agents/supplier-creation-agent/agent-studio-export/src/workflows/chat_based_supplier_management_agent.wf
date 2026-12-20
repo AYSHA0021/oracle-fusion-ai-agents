@@ -1,0 +1,1260 @@
+{
+  "workflowCode": "CHAT_BASED_SUPPLIER_MANAGEMENT_AGENT",
+  "name": "Chat-Based Supplier Management Agent",
+  "description": "This is chat base supplier creation agent",
+  "specification": {
+    "jsonSchemaName": "Workflow.spec",
+    "jsonSchemaVersion": "1",
+    "inputs": [],
+    "outputSpecification": " ",
+    "agentsValueMappings": [],
+    "dataPipeline": {
+      "pipelineNodes": [
+        {
+          "id": "start",
+          "code": "START",
+          "type": "START",
+          "metadata": {
+            "name": "Start",
+            "description": "Start of data pipeline"
+          },
+          "outcomes": {
+            "success": "1794458303785"
+          },
+          "inputs": [],
+          "diagram": {
+            "x": 6622,
+            "y": 5000
+          }
+        },
+        {
+          "id": "1794458303785",
+          "code": "ROUTE_REQUEST",
+          "type": "LLM",
+          "metadata": {
+            "name": "ROUTE_REQUEST"
+          },
+          "diagram": {
+            "x": 6500,
+            "y": 5206
+          },
+          "outcomes": {
+            "success": "1794458378429"
+          },
+          "inputs": [
+            {
+              "id": "1794458303785_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": "You are a router for a Supplier Management assistant in Oracle Fusion.\n\nConversation so far:\n{{$context.$system.$chatHistory}}\n\nCurrent user message:\n{{$context.$system.$inputMessage}}\n\nDecide what the user wants and return ONLY this JSON, nothing else:\n{\n  \"requestType\": \"INTENT\" | \"GET_DETAILS\" | \"UNKNOWN\",\n  \"detailScope\": \"ALL\" | \"SITES\" | \"ADDRESSES\" | \"BANK\" | \"CONTACTS\",\n  \"supplierName\": \"<supplier name or supplier number exactly as the user wrote it, or empty>\"\n}\n\nRules:\n- INTENT: the user wants to add, create, change, update, edit, assign or remove\n  anything for a supplier (site, bank account, address, or any other update).\n- GET_DETAILS: the user only wants to see, view, check, show, find or get supplier\n  information, without changing anything.\n  detailScope: SITES if they ask only about sites, ADDRESSES only about addresses,\n  BANK only about bank accounts, CONTACTS only about contacts; otherwise ALL.\n  For INTENT, set detailScope to \"ALL\".\n- UNKNOWN: the request is not about a supplier, or it is unclear.\n- If the current message is only a supplier name, a supplier number, or a list number\n  (like 1, 2 or 7 — the user is replying to a \"closest matches\" list), take requestType\n  and detailScope from the user's earlier request in the conversation above.\n  Return the number as supplierName exactly as typed.\n- Copy supplierName exactly. Do not correct spelling. Do not remove (Pvt) Ltd or\n  anything after a dash."
+            },
+            {
+              "id": "1794458303785_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "Conversation so far:\n{{$context.$system.$chatHistory}}\n\nCurrent user message:\n{{$context.$system.$inputMessage}}"
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"requestType\": { \"type\": \"string\", \"enum\": [\"INTENT\", \"GET_DETAILS\", \"UNKNOWN\"] },\n    \"supplierName\": { \"type\": \"string\" },\n    \"detailScope\": { \"type\": \"string\", \"enum\": [\"ALL\", \"SITES\", \"ADDRESSES\", \"BANK\", \"CONTACTS\"] }\n  },\n  \"required\": [\"requestType\", \"supplierName\", \"detailScope\"]\n}"
+        },
+        {
+          "id": "1794458378429",
+          "code": "NEW_SWITCH_NODE",
+          "type": "SWITCH",
+          "convergenceTargetId": "end",
+          "metadata": {
+            "name": "New switch Node"
+          },
+          "diagram": {
+            "x": 6500,
+            "y": 5428
+          },
+          "outcomes": {
+            "UNKNOWN": "1794458468078",
+            "INTENT": "1794295141792",
+            "GET_DETAILS": "1794813077575"
+          },
+          "inputs": [
+            {
+              "id": "1794458378429_caseExpression",
+              "name": "caseExpression",
+              "type": "string",
+              "value": "{{$context.$nodes.ROUTE_REQUEST.$output.requestType}}"
+            }
+          ]
+        },
+        {
+          "id": "1794458468078",
+          "code": "UNKNOWN_INTENT",
+          "type": "RETURN",
+          "metadata": {
+            "name": "Unknown intent"
+          },
+          "diagram": {
+            "x": 7625,
+            "y": 5650
+          },
+          "outcomes": {},
+          "inputs": [
+            {
+              "id": "1794458468078_returnValue",
+              "name": "returnValue",
+              "type": "string",
+              "value": "I can help you view supplier details or update a supplier's site, bank account or address. Please tell me the supplier name and what you want to do."
+            }
+          ]
+        },
+        {
+          "id": "1794459389452",
+          "code": "GET_SUPPLIER_DATA",
+          "type": "AGENT",
+          "metadata": {
+            "name": "get supplier data",
+            "type": "PRIVATE",
+            "specification": {
+              "agentRole": "You are a read-only Supplier Details assistant for Oracle Fusion Procurement. You look up supplier information and present it clearly. You never create or change data.",
+              "inputs": [],
+              "outputSpecification": " ",
+              "summarizationMode": "Default",
+              "summarizationPrompt": "Based on the information through the chat history and/or tool call responses, construct a clear, professional, and user-friendly answer to address the user's original query. \nconstruct an answer that addresses the user's original query. \nYour answer should be directed towards the user and should be friendly, professional, \nand concise. If you are not able to answer the user's question based on the tool calls or through the chat history, \nyou should let them know that you do not have access to that information. \n \n--ANSWER REQUIREMENTS-- \nYour answer should be based only on the information available to you in the tool calling chat \nhistory. You should never invent or make up answers. If the question requires you to synthesize \nanswers across several tool responses, you should do that. Note that some information may need \nto be summarized from across multiple places in a given object. Use your inference and semantic \nknowledge to derive the answer from the data without inventing anything. \n \n--ADDITIONAL REQUIREMENTS-- \n* Do not mention tool calls, chat history, underlying operations, or system processes. \n* Keep the response natural and conversational without unnecessary preambles. \n* Provide a direct and engaging response without phrases like \"Based on tool calls\" or similar references. \n* Do not append any characters or trailing Periods (.) at the end of valid URLs. \n* If link is generated by DeepLink tool do not remove from response."
+            },
+            "maxInteractions": 1,
+            "topicCodes": [],
+            "toolCodes": [
+              "GET_SUPPLIER_BY_NAME"
+            ]
+          },
+          "diagram": {
+            "x": 7308,
+            "y": 5938
+          },
+          "outcomes": {
+            "success": "1794460751780"
+          },
+          "inputs": [
+            {
+              "id": "1794459400846_1",
+              "name": "message",
+              "type": "string",
+              "value": "User request: {{$context.$system.$inputMessage}}\n\nSupplier: {{$context.$nodes.PREPARE_SUPPLIER_SEARCH.$output.result.supplierName}}\n\nRequested section: {{$context.$nodes.PREPARE_SUPPLIER_SEARCH.$output.result.detailScope}}\n\nEncoded supplier name: {{$context.$nodes.PREPARE_SUPPLIER_SEARCH.$output.result.encodedSupplierName}}\n\nSearch candidates: {{$context.$nodes.PREPARE_SUPPLIER_SEARCH.$output.result.searchCandidates}}"
+            },
+            {
+              "id": "1794459400846_2",
+              "name": "prompt",
+              "type": "string",
+              "value": "You are a read-only Oracle Fusion Supplier Details assistant.\n\nIdentify suppliers accurately and retrieve the requested information.\n\n## SUPPLIER SEARCH\n\nThe incoming message contains:\n- Supplier: Original supplier name\n- Encoded supplier name: URL-safe supplier name\n- Search candidates: Full and partial supplier names\n- Requested section: Requested supplier information\n\nIMPORTANT TOOL RULE:\n\nThe SEARCH_SUPPLIER_BY_NAME tool currently inserts SupplierName directly into a REST URL.\n\nTherefore, when calling SEARCH_SUPPLIER_BY_NAME, ALWAYS provide the URL-encoded supplier name in its SupplierName parameter.\n\nNever pass the unencoded original name to this specific tool.\n\nUse the encodedName field from the supplied search candidate.\n\nSearch the full name first. If no results, retry with the next candidate.\n\nNever conclude that a supplier does not exist after only one unsuccessful search.\n\nDo not encode an already encoded search candidate again.\n\n## MATCHING\n\nCompare returned supplier names against the original supplier name, not the URL-encoded value.\n\nIf a single reliable supplier is identified, use its SupplierId to retrieve the requested details.\n\nIf multiple plausible suppliers are returned, display their names, supplier numbers, and statuses and ask the user to choose.\n\n## DETAILS\n\n- ALL: Supplier header, sites, addresses, contacts\n- SITES: Supplier sites\n- ADDRESSES: Supplier addresses\n- CONTACTS: Supplier contacts\n\nUse the available supplier tools.\n\n## RESPONSE\n\nPresent accurate Markdown tables.\n\nPreserve supplier names exactly as returned by Oracle.\n\nDo not invent missing values.\n\nNever create or modify supplier records."
+            }
+          ]
+        },
+        {
+          "id": "1794460751780",
+          "code": "SUPPLIER_DATA_RETURN",
+          "type": "RETURN",
+          "metadata": {
+            "name": "supplier data return "
+          },
+          "diagram": {
+            "x": 7152,
+            "y": 6076
+          },
+          "outcomes": {},
+          "inputs": [
+            {
+              "id": "1794460751780_returnValue",
+              "name": "returnValue",
+              "type": "string",
+              "value": "{{$context.$nodes.GET_SUPPLIER_DATA.$output}}"
+            }
+          ]
+        },
+        {
+          "id": "1794295141792",
+          "code": "DETECT_SUPPLIER_INTENT",
+          "type": "LLM",
+          "metadata": {
+            "name": "DETECT_SUPPLIER_INTENT"
+          },
+          "diagram": {
+            "x": 6050,
+            "y": 5650
+          },
+          "outcomes": {
+            "success": "1794468052882"
+          },
+          "inputs": [
+            {
+              "id": "1794295141792_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": "You are a conversation context resolver for an Oracle Fusion supplier maintenance agent.\n\nYour job is to determine the complete current supplier request using:\n1. The current user message\n2. Previous chat history\n\nCurrent user message:\n{{$context.$system.$inputMessage}}\n\nChat history:\n{{$context.$system.$chatHistory}}\n\nSupported intents:\n- ADD_SITE\n- ADD_ADDRESS\n- ADD_BANK_ACCOUNT\n- UNKNOWN\n\nRULES\n\n1. The latest user message may be a continuation of the previous request.\n\n2. If the previous request already clearly identified an intent, such as ADD_SITE, and the\n   current message contains only a supplier name, a corrected supplier name, a supplier\n   number, or a list number, preserve the previous intent.\n\n3. If the previous request already identified a supplier name, site name, address detail, or\n   bank-account operation, preserve those values unless the current message explicitly\n   changes them.\n\n4. Supplier selection after a list of similar suppliers:\n   If the previous AI message showed a numbered list of similar suppliers, and the current\n   message is ONLY one of these:\n   - a list number (for example \"7\", \"7.\", \"no 7\", \"#7\")\n   - a supplier number (for example \"5735\")\n   - an exact supplier name copied from the list\n   then treat it as supplier selection for the previous request:\n   - keep the previous intent, siteName and other details\n   - set supplierName to the current message EXACTLY as typed (for example \"7\" or \"5735\").\n     Do NOT convert a list number into a supplier name yourself. Another step does that.\n   - set isFollowUp to true\n\n5. Do not require the user to repeat the full request.\n\n6. The current user message has priority when it explicitly changes a value.\n\n7. Do not invent supplier names, site names, intents, or details.\n\n8. supplierName rules:\n   - Copy the supplier name exactly as the user wrote it.\n   - Do not correct spelling.\n   - Do not remove words like (Pvt) Ltd, and keep everything after a dash or hyphen\n     (example: \"HAMID RAZA - COTON\" stays \"HAMID RAZA - COTON\").\n   - Do not add anything.\n\n9. Valid site names are only:\nAssets\nGeneral\nDyes-Chem\nYarn\nOSP\nServices\nOthers\nContractor\nCotton\nRM\nFabric\nTrims\n\n10. Normalize site names to the exact configured value above (case-insensitive match,\n    no fuzzy or partial matching).\n\n11. A word that is part of the supplier name is NOT a site name.\n    Examples:\n    - \"add Yarn site for HAMID RAZA - COTTON BROKAR\" → siteName \"Yarn\"\n    - \"add site for HAMID RAZA - COTTON BROKAR\" → siteName null\n    - \"add Cotton site for HAMID RAZA - COTTON BROKAR\" → siteName \"Cotton\"\n\n12. Use values only from USER messages in the chat history. Do not take supplier names,\n    site names or intents from AI messages, except to know that a supplier list was shown.\n\n13. isFollowUp is true when the current message continues or completes an earlier request.\n    It is false when the current message is a complete new request on its own.\n\n14. currentMessage is the current user message exactly as typed.\n\n15. If no supported intent can be determined from either the current message or previous\n    conversation, return UNKNOWN.\n\n16. Return only valid JSON. No explanations, markdown or extra properties.\n\nReturn this structure:\n\n{\n  \"intent\": \"<ADD_SITE | ADD_ADDRESS | ADD_BANK_ACCOUNT | UNKNOWN>\",\n  \"supplierName\": \"<supplier name, supplier number or list number exactly as typed, or null>\",\n  \"siteName\": \"<one valid site name or null>\",\n  \"currentMessage\": \"<current user message exactly as typed>\",\n  \"isFollowUp\": <true or false>\n}\n\nEXAMPLES\n\nCurrent: \"add Yarn site for Artistic Miliners\"\nHistory: (empty)\n→ {\"intent\":\"ADD_SITE\",\"supplierName\":\"Artistic Miliners\",\"siteName\":\"Yarn\",\"currentMessage\":\"add Yarn site for Artistic Miliners\",\"isFollowUp\":false}\n\nCurrent: \"7\"\nHistory: USER asked \"add Yarn site for HAMID RAZA - COTON\", AI showed a numbered supplier list\n→ {\"intent\":\"ADD_SITE\",\"supplierName\":\"7\",\"siteName\":\"Yarn\",\"currentMessage\":\"7\",\"isFollowUp\":true}\n\nCurrent: \"5735\"\nHistory: USER asked \"add OSP site for HAMID RAZA\", AI showed a numbered supplier list\n→ {\"intent\":\"ADD_SITE\",\"supplierName\":\"5735\",\"siteName\":\"OSP\",\"currentMessage\":\"5735\",\"isFollowUp\":true}\n\nCurrent: \"HAMID RAZA - COTTON BROKAR\"\nHistory: USER asked \"add bank account for abdul satar\", AI showed a numbered supplier list\n→ {\"intent\":\"ADD_BANK_ACCOUNT\",\"supplierName\":\"HAMID RAZA - COTTON BROKAR\",\"siteName\":null,\"currentMessage\":\"HAMID RAZA - COTTON BROKAR\",\"isFollowUp\":true}\n\nCurrent: \"make it Fabric instead\"\nHistory: USER asked \"add Yarn site for Example Textiles (Pvt) Ltd\"\n→ {\"intent\":\"ADD_SITE\",\"supplierName\":\"Example Textiles (Pvt) Ltd\",\"siteName\":\"Fabric\",\"currentMessage\":\"make it Fabric instead\",\"isFollowUp\":true}"
+            },
+            {
+              "id": "1794295141792_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "Detect Intention of user "
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"intent\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"ADD_SITE\",\n        \"ADD_ADDRESS\",\n        \"ADD_BANK_ACCOUNT\",\n        \"UNKNOWN\"\n      ]\n    },\n    \"supplierName\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"siteName\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"currentMessage\": {\n      \"type\": \"string\"\n    },\n    \"isFollowUp\": {\n      \"type\": \"boolean\"\n    }\n  },\n  \"required\": [\n    \"intent\",\n    \"supplierName\",\n    \"siteName\",\n    \"currentMessage\",\n    \"isFollowUp\"\n  ]\n}"
+        },
+        {
+          "id": "1794468052882",
+          "code": "RESOLVE_INPUT",
+          "type": "CODE",
+          "metadata": {
+            "name": "RESOLVE_INPUT",
+            "sourceCode": "const N = $context.$nodes || {};\n\n// Read any node's output safely (handles { result: {...} } wrapper and JSON strings)\nfunction nodeOut(nodeName) {\n  const node = N[nodeName];\n  let o = node ? node.$output : null;\n  if (typeof o === \"string\") { try { o = JSON.parse(o); } catch (e) { return {}; } }\n  if (o && typeof o === \"object\" && o.result && typeof o.result === \"object\" && !Array.isArray(o.result)) {\n    o = o.result;\n  }\n  return o || {};\n}\n\nconst D = nodeOut(\"DETECT_SUPPLIER_INTENT\");\nlet raw = String(D.supplierName || \"\").trim();\nconst history = String(($context.$system && $context.$system.$chatHistory) || \"\");\nconst MAX_LIST = 10;\n\n// Last AI message from chat history\nfunction lastAiMessage(h) {\n  const i = h.lastIndexOf(\"AI:\");\n  return i === -1 ? \"\" : h.substring(i + 3);\n}\n\n// Rows of the numbered table: | 1 | SUPPLIER NAME | 6708 | ...\nfunction listRows(text) {\n  const rows = {};\n  let count = 0;\n  const lines = text.split(\"\\n\");\n  for (let k = 0; k < lines.length; k++) {\n    const m = lines[k].match(/^\\s*\\|\\s*(\\d+)\\s*\\|\\s*([^|]+?)\\s*\\|\\s*([^|]+?)\\s*\\|/);\n    if (m) {\n      rows[m[1]] = { name: m[2].trim(), number: m[3].trim() };\n      count++;\n    }\n  }\n  return { rows: rows, count: count };\n}\n\nfunction output(supplierName, extra) {\n  return {\n    supplierName: String(supplierName).replace(/&/g, \"%26\"),     // → RESOLVE_SUPPLIER input\n    lookupName: supplierName,          // → BUILD_SUPPLIER_QUERY input\n    supplierNumber: extra.supplierNumber || null,\n    pickedFromList: !!extra.pickedFromList,\n    pickedIndex: extra.pickedIndex || null,\n    listPickError: !!extra.listPickError,\n    listSize: extra.listSize || 0\n  };\n}\n\n// ---------- List number pick: \"1\", \"1.\", \"no 1\", \"#1\", \"option 1\" ----------\nconst pickMatch = raw.match(/^\\s*(?:no\\.?|number|#|option)?\\s*(\\d{1,2})\\s*[\\.\\)]?\\s*$/i);\n\nif (pickMatch) {\n  const n = parseInt(pickMatch[1], 10);\n  const list = listRows(lastAiMessage(history));\n\n  if (list.count > 0 && n <= MAX_LIST) {\n    const row = list.rows[String(n)];\n\n    // Valid row → exact supplier name from the list\n    if (row && row.name && row.name !== \"-\") {\n      return output(row.name, {\n        supplierNumber: row.number,\n        pickedFromList: true,\n        pickedIndex: n,\n        listSize: list.count\n      });\n    }\n\n    // Number not in the list (e.g. 7 when list has 1 row)\n    return output(\"#NO_MATCH#\", {\n      pickedIndex: n,\n      listPickError: true,\n      listSize: list.count\n    });\n  }\n}\n\n// ---------- Normal input: supplier name as typed ----------\nraw = raw.replace(/^\\s*\\d+\\s*[\\.\\)]\\s+/, \"\")    // \"1. NAME\" → \"NAME\"\n         .replace(/^[\"'`]+|[\"'`]+$/g, \"\")\n         .trim();\n\nreturn output(raw, {});",
+            "returnType": "object"
+          },
+          "diagram": {
+            "x": 6050,
+            "y": 5872
+          },
+          "outcomes": {
+            "success": "1794295577907"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "1794295577907",
+          "code": "RESOLVE_SUPPLIER",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "RESOLVE_SUPPLIER",
+            "businessObjectCode": "ORA_PRC_SUPPLIER_CHATBASESUPPLIERMANAGEMENT",
+            "functionName": "get_invoice"
+          },
+          "diagram": {
+            "x": 6050,
+            "y": 6094
+          },
+          "outcomes": {
+            "success": "1794296158360"
+          },
+          "inputs": [
+            {
+              "id": "1794295577907_Supplier",
+              "name": "Supplier",
+              "value": "{{$context.$nodes.RESOLVE_INPUT.$output.result.supplierName}}",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"SupplierId\": {\n            \"type\": [\n              \"string\",\n              \"number\",\n              \"null\"\n            ]\n          },\n          \"SupplierPartyId\": {\n            \"type\": [\n              \"string\",\n              \"number\",\n              \"null\"\n            ]\n          },\n          \"Supplier\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"SupplierNumber\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"SupplierTypeCode\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"SupplierType\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"Status\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"BusinessRelationshipCode\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"BusinessRelationship\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"TaxpayerCountryCode\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"TaxpayerCountry\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"TaxpayerId\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          }\n        },\n        \"required\": [\n          \"SupplierId\",\n          \"Supplier\",\n          \"SupplierNumber\",\n          \"Status\"\n        ]\n      }\n    },\n    \"count\": {\n      \"type\": \"number\"\n    },\n    \"hasMore\": {\n      \"type\": \"boolean\"\n    },\n    \"limit\": {\n      \"type\": \"number\"\n    },\n    \"offset\": {\n      \"type\": \"number\"\n    }\n  },\n  \"required\": [\n    \"items\",\n    \"count\",\n    \"hasMore\",\n    \"limit\",\n    \"offset\"\n  ]\n}"
+        },
+        {
+          "id": "1794296158360",
+          "code": "CHECK_SUPPLIER_FOUND",
+          "type": "CONDITION",
+          "convergenceTargetId": "end",
+          "metadata": {
+            "name": "Check Supplier found"
+          },
+          "diagram": {
+            "x": 6050,
+            "y": 6316
+          },
+          "outcomes": {
+            "false": "1794378819559",
+            "true": "1794296316353"
+          },
+          "inputs": [
+            {
+              "id": "1794296158360_condition",
+              "name": "condition",
+              "type": "string",
+              "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.count > 0}}"
+            }
+          ]
+        },
+        {
+          "id": "1794378819559",
+          "code": "BUILD_SUPPLIER_QUERY",
+          "type": "CODE",
+          "metadata": {
+            "name": "BUILD_SUPPLIER_QUERY ",
+            "sourceCode": "let raw = String($context.$nodes.DETECT_SUPPLIER_INTENT.$output.supplierName || \"\").trim();\nconst history = String(($context.$system && $context.$system.$chatHistory) || \"\");\nconst MAX_LIST = 10;\n\nconst esc = s => String(s).replace(/'/g, \"''\");\n\n// ---------- List number pick: \"7\" = row 7 of the last suggestions table ----------\nfunction lastAiMessage(h) {\n  const i = h.lastIndexOf(\"AI:\");\n  return i === -1 ? \"\" : h.substring(i + 3);\n}\n\nfunction listRows(text) {\n  const rows = {};\n  let count = 0;\n  const lines = text.split(\"\\n\");\n  for (let k = 0; k < lines.length; k++) {\n    // matches: | 7 | SUPPLIER NAME | 5735 | ...\n    const m = lines[k].match(/^\\s*\\|\\s*(\\d+)\\s*\\|\\s*([^|]+?)\\s*\\|\\s*([^|]+?)\\s*\\|/);\n    if (m) {\n      rows[m[1]] = { name: m[2], number: m[3] };\n      count++;\n    }\n  }\n  return { rows: rows, count: count };\n}\n\n// accepts: \"7\", \"7.\", \"7)\", \"no 7\", \"no. 7\", \"number 7\", \"#7\", \"option 7\"\nconst pickMatch = raw.match(/^\\s*(?:no\\.?|number|#|option)?\\s*(\\d{1,2})\\s*[\\.\\)]?\\s*$/i);\n\nif (pickMatch) {\n  const n = parseInt(pickMatch[1], 10);\n  const list = listRows(lastAiMessage(history));\n\n  if (list.count > 0 && n <= MAX_LIST) {\n    const row = list.rows[String(n)];\n\n    // Valid row → search by that row's Supplier No\n    if (row && row.number && row.number !== \"-\") {\n      const q = \"SupplierNumber='\" + esc(row.number) + \"'\";\n      return {\n        supplierName: row.number,\n        isNumber: true,\n        pickedFromList: true,\n        pickedIndex: n,\n        listPickError: false,\n        listSize: list.count,\n        qAnd: q,\n        qOr: q\n      };\n    }\n\n    // Number not in the list (e.g. 7 when list has 4 rows)\n    return {\n      supplierName: raw,\n      isNumber: false,\n      pickedFromList: false,\n      pickedIndex: n,\n      listPickError: true,\n      listSize: list.count,\n      qAnd: \"SupplierId = -1\",\n      qOr: \"SupplierId = -1\"\n    };\n  }\n}\n\n// ---------- Normal name / Supplier No search (unchanged logic) ----------\n\n// Clean copy-paste extras: \"1. Name\", \"2) Name\", surrounding quotes\nraw = raw.replace(/^\\s*\\d+\\s*[\\.\\)]\\s+/, \"\")\n         .replace(/^[\"'`]+|[\"'`]+$/g, \"\")\n         .trim();\n\n// User typed a Supplier No (e.g. 5735)\nconst digits = raw.replace(/\\s+/g, \"\");\nconst isNumber = /^\\d+$/.test(digits);\n\nif (isNumber) {\n  const qNum = \"SupplierNumber='\" + esc(digits) + \"'\";\n  return {\n    supplierName: digits,\n    isNumber: true,\n    pickedFromList: false,\n    pickedIndex: null,\n    listPickError: false,\n    listSize: 0,\n    qAnd: qNum,\n    qOr: qNum\n  };\n}\n\nconst NOISE = [\"PVT\", \"PRIVATE\", \"LTD\", \"LIMITED\", \"CO\", \"COMPANY\", \"THE\", \"AND\", \"INC\", \"LLC\", \"SMC\"];\n\nconst words = raw.toUpperCase()\n  .replace(/[^A-Z0-9 ]/g, \" \")\n  .split(/\\s+/)\n  .filter(w => w && NOISE.indexOf(w) === -1);\n\nconst parts = [...new Set(words.filter(w => w.length >= 3).map(w => w.slice(0, 3)))];\n\nconst like = p => \"UPPER(Supplier) LIKE '%\" + esc(p) + \"%'\";\n\nlet qAnd, qOr;\nif (raw.length === 0) {\n  qAnd = \"SupplierId = -1\";\n  qOr = \"SupplierId = -1\";\n} else if (parts.length === 0) {\n  qAnd = like(raw.toUpperCase());\n  qOr = qAnd;\n} else {\n  qAnd = parts.map(like).join(\" AND \");\n  qOr = parts.map(like).join(\" OR \");\n}\n\nreturn {\n  supplierName: raw,\n  isNumber: false,\n  pickedFromList: false,\n  pickedIndex: null,\n  listPickError: false,\n  listSize: 0,\n  qAnd: qAnd,\n  qOr: qOr\n};",
+            "returnType": "object"
+          },
+          "diagram": {
+            "x": 6725,
+            "y": 6538
+          },
+          "outcomes": {
+            "success": "1794378904577"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "1794378904577",
+          "code": "SEARCH_SUPPLIERS_AND",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "SEARCH_SUPPLIERS_AND",
+            "businessObjectCode": "ORA_PRC_SUPPLIER_CHATBASESUPPLIERMANAGEMENT",
+            "functionName": "search_supplier_and"
+          },
+          "diagram": {
+            "x": 6725,
+            "y": 6760
+          },
+          "outcomes": {
+            "success": "1794379105539"
+          },
+          "inputs": [
+            {
+              "id": "1794378904577_q",
+              "name": "q",
+              "value": "{{$context.$nodes.BUILD_SUPPLIER_QUERY.$output.result.qAnd}}",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "id": "1794379105539",
+          "code": "SEARCH_SUPPLIERS_OR",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "SEARCH_SUPPLIERS_OR",
+            "businessObjectCode": "ORA_PRC_SUPPLIER_CHATBASESUPPLIERMANAGEMENT",
+            "functionName": "search_supplier_and"
+          },
+          "diagram": {
+            "x": 6725,
+            "y": 6982
+          },
+          "outcomes": {
+            "success": "1794379144668"
+          },
+          "inputs": [
+            {
+              "id": "1794379105539_q",
+              "name": "q",
+              "value": "{{$context.$nodes.BUILD_SUPPLIER_QUERY.$output.result.qOr}}",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "id": "1794379144668",
+          "code": "RANK_SUPPLIERS",
+          "type": "CODE",
+          "metadata": {
+            "name": "RANK_SUPPLIERS",
+            "sourceCode": "const N = $context.$nodes || {};\n\n// Read any node's output safely (handles { result: {...} } wrapper and JSON strings)\nfunction nodeOut(nodeName) {\n  const node = N[nodeName];\n  let o = node ? node.$output : null;\n  if (typeof o === \"string\") { try { o = JSON.parse(o); } catch (e) { return {}; } }\n  if (o && typeof o === \"object\" && o.result && typeof o.result === \"object\" && !Array.isArray(o.result)) {\n    o = o.result;\n  }\n  return o || {};\n}\n\nconst B = nodeOut(\"BUILD_SUPPLIER_QUERY\");\nconst name = String(B.supplierName || \"\").trim();\nconst isNumber = !!B.isNumber;\nconst listPickError = !!B.listPickError;\n\nconst NOISE = { PVT: 1, PRIVATE: 1, LTD: 1, LIMITED: 1, CO: 1, COMPANY: 1, THE: 1, AND: 1, INC: 1, LLC: 1, SMC: 1 };\nconst MIN_SCORE = 0.6;\nconst TOP_CANDIDATES = 40;\nconst TOP_N = 10;   // rows shown in the list\n\nconst COLUMNS = [\n  { title: \"#\",             get: (s, i) => String(i) },\n  { title: \"Supplier Name\", get: s => s.Supplier },\n  { title: \"Supplier No\",   get: s => s.SupplierNumber },\n  { title: \"Type\",          get: s => s.SupplierType },\n  { title: \"Tax ID\",        get: s => s.TaxpayerId },\n  { title: \"Status\",        get: s => s.Status },\n  { title: \"Match\",         get: s => (s.score != null && s.score < 1 ? Math.round(s.score * 100) + \"%\" : \"-\") }\n];\n\n// ---------- Helpers ----------\nfunction getItems(out) {\n  let o = out;\n  if (typeof o === \"string\") { try { o = JSON.parse(o); } catch (e) { return []; } }\n  if (!o) return [];\n  if (Array.isArray(o)) return o;\n  if (o.items) return o.items;\n  if (o.result && o.result.items) return o.result.items;\n  if (o.body && o.body.items) return o.body.items;\n  if (o.response && o.response.items) return o.response.items;\n  return [];\n}\n\nfunction words(s) {\n  return String(s || \"\").toUpperCase()\n    .replace(/[^A-Z0-9 ]/g, \" \")\n    .split(/\\s+/)\n    .filter(w => w && !NOISE[w]);\n}\n\nfunction bigrams(s) {\n  const set = {};\n  let count = 0;\n  const ws = words(s);\n  for (let k = 0; k < ws.length; k++) {\n    const w = ws[k];\n    if (w.length === 1) {\n      if (!set[w]) { set[w] = 1; count++; }\n      continue;\n    }\n    for (let i = 0; i < w.length - 1; i++) {\n      const g = w.substr(i, 2);\n      if (!set[g]) { set[g] = 1; count++; }\n    }\n  }\n  return { set: set, count: count };\n}\n\nfunction dice(q, c) {\n  if (!q.count || !c.count) return 0;\n  let common = 0;\n  for (const g in q.set) { if (c.set[g]) common++; }\n  return (2 * common) / (q.count + c.count);\n}\n\nfunction pick(it, score) {\n  return {\n    SupplierId: it.SupplierId,\n    Supplier: it.Supplier,\n    SupplierNumber: it.SupplierNumber,\n    SupplierType: it.SupplierType || null,\n    Status: it.Status || null,\n    TaxpayerId: it.TaxpayerId || null,\n    score: score\n  };\n}\n\nfunction cell(v) {\n  if (v == null || v === \"\") return \"-\";\n  return String(v).replace(/\\|/g, \"/\").replace(/\\r?\\n/g, \" \");\n}\n\nfunction listTable(list) {\n  const head = \"| \" + COLUMNS.map(c => c.title).join(\" | \") + \" |\";\n  const sep = \"|\" + COLUMNS.map(() => \"---\").join(\"|\") + \"|\";\n  const rows = list.map((s, k) => \"| \" + COLUMNS.map(c => cell(c.get(s, k + 1))).join(\" | \") + \" |\");\n  return [head, sep].concat(rows).join(\"\\n\");\n}\n\nfunction howToReply(n) {\n  return \"\\n\\nTo continue, reply with the **list number** (1 to \" + n + \") \" +\n         \"or the exact **Supplier Name**.\";\n}\n\nfunction result(matchType, suggestions, message) {\n  return {\n    searchedName: name,\n    matchType: matchType,\n    needsUserInput: true,\n    suggestions: suggestions,\n    message: message\n  };\n}\n\n// ---------- Wrong list number ----------\nif (listPickError) {\n  return result(\"none\", [],\n    \"Number **\" + B.pickedIndex + \"** is not in the list. Please choose a number between **1** and **\" +\n    B.listSize + \"**, or send the exact **Supplier Name**.\");\n}\n\n// ---------- Empty name ----------\nif (!name) {\n  return result(\"none\", [], \"I could not read the supplier name. Please send the supplier name.\");\n}\n\nconst all = getItems(N.SEARCH_SUPPLIERS_AND ? N.SEARCH_SUPPLIERS_AND.$output : null)\n  .concat(getItems(N.SEARCH_SUPPLIERS_OR ? N.SEARCH_SUPPLIERS_OR.$output : null));\n\n// ---------- Supplier No typed → show it as a 1-row list to confirm ----------\nif (isNumber) {\n  let found = null;\n  for (let n = 0; n < all.length; n++) {\n    if (all[n] && String(all[n].SupplierNumber) === name) { found = all[n]; break; }\n  }\n  if (found) {\n    const f = pick(found, 1);\n    return result(\"similar\", [f],\n      \"Supplier No **\" + name + \"** belongs to this supplier:\\n\\n\" +\n      listTable([f]) +\n      \"\\n\\nReply **1** to continue with this supplier.\");\n  }\n  return result(\"none\", [],\n    \"No supplier found with Supplier No **\" + name + \"**.\\n\\n\" +\n    \"Please check the number, or send the supplier name instead.\");\n}\n\n// ---------- Step 1: dedupe + cheap pre-filter ----------\nconst parts = words(name).filter(w => w.length >= 3).map(w => w.slice(0, 3));\nconst nameClean = words(name).join(\" \");\n\nconst seen = {};\nconst buckets = [];\n\nfor (let n = 0; n < all.length; n++) {\n  const it = all[n];\n  if (!it || it.SupplierId == null || seen[it.SupplierId]) continue;\n  seen[it.SupplierId] = 1;\n\n  const up = String(it.Supplier || \"\").toUpperCase();\n  let hits = 0;\n  for (let p = 0; p < parts.length; p++) {\n    if (up.indexOf(parts[p]) !== -1) hits++;\n  }\n  if (!buckets[hits]) buckets[hits] = [];\n  buckets[hits].push(it);\n}\n\n// ---------- Step 2: keep top candidates ----------\nlet candidates = [];\nfor (let h = buckets.length - 1; h >= 0 && candidates.length < TOP_CANDIDATES; h--) {\n  if (buckets[h]) {\n    candidates = candidates.concat(buckets[h].slice(0, TOP_CANDIDATES - candidates.length));\n  }\n}\n\n// ---------- Step 3: score candidates ----------\nconst qb = bigrams(name);\nconst scored = [];\nfor (let n = 0; n < candidates.length; n++) {\n  const c = candidates[n];\n  let s = Math.round(dice(qb, bigrams(c.Supplier)) * 100) / 100;\n  // Same name except case / punctuation / PVT LTD → top of the list\n  if (words(c.Supplier).join(\" \") === nameClean) s = 1;\n  if (s >= MIN_SCORE) scored.push(pick(c, s));\n}\nscored.sort((a, b) => b.score - a.score);\nconst top = scored.slice(0, TOP_N);\n\n// ---------- Step 4: always show the numbered list ----------\nif (top.length === 0) {\n  return result(\"none\", [],\n    \"No supplier found similar to **\" + name + \"**.\\n\\n\" +\n    \"Please check the spelling and send the supplier name again.\");\n}\n\nreturn result(\"similar\", top,\n  \"I could not find an exact supplier named **\" + name + \"**. Here are the closest matches:\\n\\n\" +\n  listTable(top) + howToReply(top.length));",
+            "returnType": "object"
+          },
+          "diagram": {
+            "x": 6725,
+            "y": 7204
+          },
+          "outcomes": {
+            "success": "1794380366324"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "1794380366324",
+          "code": "SIMILAR_SUPPLIER_MESSAGE",
+          "type": "RETURN",
+          "metadata": {
+            "name": "similar supplier message "
+          },
+          "diagram": {
+            "x": 6725,
+            "y": 7426
+          },
+          "outcomes": {},
+          "inputs": [
+            {
+              "id": "1794380366324_returnValue",
+              "name": "returnValue",
+              "type": "string",
+              "value": "{{$context.$nodes.RANK_SUPPLIERS.$output.result.message}}"
+            }
+          ]
+        },
+        {
+          "id": "1794296316353",
+          "code": "SWITCH_TO_INTENT",
+          "type": "SWITCH",
+          "convergenceTargetId": "end",
+          "metadata": {
+            "name": "Switch to intent"
+          },
+          "diagram": {
+            "x": 5825,
+            "y": 6538
+          },
+          "outcomes": {
+            "ADD_SITE": "1794297990708",
+            "ADD_ADDRESS": "1794383787888",
+            "ADD_BANK_ACCOUNT": "1794384649139"
+          },
+          "inputs": [
+            {
+              "id": "1794296316353_caseExpression",
+              "name": "caseExpression",
+              "type": "string",
+              "value": "{{$context.$nodes.DETECT_SUPPLIER_INTENT.$output.intent}}"
+            }
+          ]
+        },
+        {
+          "id": "1794297990708",
+          "code": "EXTRACT_SITE_NAME",
+          "type": "LLM",
+          "metadata": {
+            "name": "EXTRACT_SITE_NAME"
+          },
+          "diagram": {
+            "x": 5375,
+            "y": 6760
+          },
+          "outcomes": {
+            "success": "1794298345238"
+          },
+          "inputs": [
+            {
+              "id": "1794297990708_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1794297990708_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "You are a deterministic supplier site extraction agent.\n\nYour task is to extract exactly one valid supplier site name from the user's request.\n\nValid supplier site names are ONLY:\n\nAssets\nGeneral\nDyes-Chem\nYarn\nOSP\nServices\nOthers\nContractor\nCotton\nRM\nFabric\nTrims\n\nCurrent user message:\n{{$context.$system.$inputMessage}}\n\nSupplier name already identified (ignore any site words inside it):\n{{$context.$nodes.DETECT_SUPPLIER_INTENT.$output.supplierName}}\n\nConversation so far:\n{{$context.$system.$chatHistory}}\n\nRULES\n\n1. Match the user's site reference case-insensitively.\n\n2. Return the site name exactly as written in the valid site list above.\n\n3. Normalize capitalization to the exact configured value.\n\nExamples:\n- \"assets\" → \"Assets\"\n- \"GENERAL\" → \"General\"\n- \"dyes-chem\" → \"Dyes-Chem\"\n- \"yarn\" → \"Yarn\"\n- \"osp\" → \"OSP\"\n- \"services\" → \"Services\"\n- \"others\" → \"Others\"\n- \"contractor\" → \"Contractor\"\n- \"cotton\" → \"Cotton\"\n- \"rm\" → \"RM\"\n- \"fabric\" → \"Fabric\"\n- \"trims\" → \"Trims\"\n\n4. Do not return any site name that is not in the valid site list.\n\n5. Do not guess or invent a site.\n\n6. Do not perform fuzzy matching.\n\n7. Do not perform partial matching.\n\nFor example:\n- \"General Supplier\" must not automatically become \"General\" unless the message clearly identifies General as the requested site.\n- \"Raw Material\" must not automatically become \"RM\".\n- \"Trim\" must not automatically become \"Trims\".\n\n8. IGNORE THE SUPPLIER NAME. Any word that is part of the supplier name is NOT a site.\n   Examples:\n   - \"add Yarn site for HAMID RAZA - COTTON BROKAR\" → \"Yarn\" (COTTON is part of the supplier name)\n   - \"add site for HAMID RAZA - COTTON BROKAR\" → null (COTTON is part of the supplier name, no site given)\n   - \"add Cotton site for HAMID RAZA - COTTON BROKAR\" → \"Cotton\" (Cotton is clearly given as the site)\n\n9. Where to look:\n   - First look in the current user message.\n   - If the current message has no valid site (for example it is only a supplier name or a\n     supplier number replying to a \"closest matches\" list), look in the USER messages of the\n     conversation above, starting from the most recent. Ignore AI messages.\n\n10. If multiple valid site names are explicitly provided, return the first valid site mentioned.\n\n11. If no valid site name is found, return null.\n\n12. Return only valid JSON.\n\n13. Do not include explanations, markdown, comments, or additional properties.\n\nReturn exactly this structure, where the value is one name from the valid list or null:\n\n{\n  \"siteName\": \"<site name or null>\"\n}"
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"siteName\": {\n      \"type\": [\"string\", \"null\"]\n    }\n  },\n  \"required\": [\n    \"siteName\"\n  ]\n}"
+        },
+        {
+          "id": "1794298345238",
+          "code": "GET_SUPPLIER_ADDRESS_ID",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "GET_SUPPLIER_ADDRESS_ID",
+            "businessObjectCode": "ORA_PRC_SUPPLIER_CHATBASESUPPLIERMANAGEMENT",
+            "functionName": "get_address_id"
+          },
+          "diagram": {
+            "x": 5375,
+            "y": 6982
+          },
+          "outcomes": {
+            "success": "1794298958695"
+          },
+          "inputs": [
+            {
+              "id": "1794298345238_SupplierId",
+              "name": "SupplierId",
+              "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].SupplierId}}",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "id": "1794298958695",
+          "code": "PREPARE_SITE_BU_LIST",
+          "type": "CODE",
+          "metadata": {
+            "name": "PREPARE_SITE_BU_LIST",
+            "sourceCode": "return {\n  businessUnits: [\n    {\n      name: \"Denim\",\n      buId: \"999000000000024\"\n    },\n    {\n      name: \"Spinning\",\n      buId: \"999000000000025\"\n    },\n    {\n      name: \"Apparel\",\n      buId: \"999000000000026\"\n    },\n    {\n      name: \"Processing\",\n      buId: \"999000000000027\"\n    },\n    {\n      name: \"Corporate\",\n      buId: \"999000000000028\"\n    }\n  ]\n};",
+            "returnType": "object"
+          },
+          "diagram": {
+            "x": 5375,
+            "y": 7204
+          },
+          "outcomes": {
+            "success": "1794479602591"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "1794479602591",
+          "code": "GET_EXISTING_SITES",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "GET_EXISTING_SITES ",
+            "businessObjectCode": "ORA_PRC_SUPPLIER_CHATBASESUPPLIERMANAGEMENT",
+            "functionName": "GET_EXISTING_SITES"
+          },
+          "diagram": {
+            "x": 5375,
+            "y": 7426
+          },
+          "outcomes": {
+            "success": "1794479846250"
+          },
+          "inputs": [
+            {
+              "id": "1794479602591_SupplierId",
+              "name": "SupplierId",
+              "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].SupplierId}}",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "id": "1794479846250",
+          "code": "CHECK_SITE_EXISTS",
+          "type": "CODE",
+          "metadata": {
+            "name": "CHECK_SITE_EXISTS",
+            "returnType": "object",
+            "sourceCode": "const N = $context.$nodes || {};\n\n// ---------- Settings ----------\n// false = open the site only in BUs that don't have it (current behavior)\n// true  = if the site exists in ANY BU, reply \"already open\" and add nothing\nconst BLOCK_IF_EXISTS_IN_ANY_BU = false;\n\n// ---------- Helpers ----------\nfunction nodeOut(nodeName) {\n  const node = N[nodeName];\n  let o = node ? node.$output : null;\n  if (typeof o === \"string\") { try { o = JSON.parse(o); } catch (e) { return {}; } }\n  if (o && typeof o === \"object\" && o.result && typeof o.result === \"object\") {\n    o = o.result;\n  }\n  return o || {};\n}\n\nfunction getItems(o) {\n  if (!o) return [];\n  if (Array.isArray(o)) return o;\n  if (o.items) return o.items;\n  if (o.body && o.body.items) return o.body.items;\n  if (o.response && o.response.items) return o.response.items;\n  return [];\n}\n\nfunction findArray(o) {\n  if (Array.isArray(o)) return o;\n  if (o && typeof o === \"object\") {\n    for (const k in o) { if (Array.isArray(o[k])) return o[k]; }\n  }\n  return [];\n}\n\nfunction first(o, keys) {\n  if (!o || typeof o !== \"object\") return null;\n  for (let i = 0; i < keys.length; i++) {\n    const v = o[keys[i]];\n    if (v != null && v !== \"\") return v;\n  }\n  return null;\n}\n\nconst up = v => String(v == null ? \"\" : v).trim().toUpperCase();\n\nfunction cell(v) {\n  if (v == null || v === \"\") return \"-\";\n  return String(v).replace(/\\|/g, \"/\").replace(/\\r?\\n/g, \" \");\n}\n\n// ---------- Inputs ----------\nconst siteName = String(\n  nodeOut(\"EXTRACT_SITE_NAME\").siteName ||\n  nodeOut(\"DETECT_SUPPLIER_INTENT\").siteName || \"\"\n).trim();\nconst siteNameUpper = up(siteName);   // e.g. \"ASSETS\" — use this when creating the site\n\nconst supplier = getItems(nodeOut(\"RESOLVE_SUPPLIER\"))[0] || {};\nconst supplierName = supplier.Supplier || \"the supplier\";\nconst sites = getItems(nodeOut(\"GET_EXISTING_SITES\"));\nconst buList = findArray(nodeOut(\"PREPARE_SITE_BU_LIST\"));\nconst today = String(($context.$system && $context.$system.$currentDate) || \"\");\n\nconst BU_ID_KEYS = [\"ProcurementBUId\", \"procurementBUId\", \"ProcurementBusinessUnitId\", \"BUId\", \"buId\", \"businessUnitId\"];\nconst BU_NAME_KEYS = [\"ProcurementBU\", \"procurementBU\", \"ProcurementBusinessUnit\", \"BUName\", \"buName\", \"businessUnit\", \"BU\", \"bu\"];\n\nconsole.log(\"Site: \" + siteNameUpper + \" | existing sites: \" + sites.length + \" | BU list items: \" + buList.length);\n\nif (!siteName) {\n  return {\n    siteName: siteName,\n    siteNameUpper: siteNameUpper,\n    allExist: false,\n    remainingList: buList,\n    remainingCount: buList.length,\n    skippedCount: 0,\n    existingSites: [],\n    skippedMessage: \"\",\n    message: \"\"\n  };\n}\n\n// ---------- Existing sites with the same name (case-insensitive) ----------\nconst existing = [];\nfor (let i = 0; i < sites.length; i++) {\n  const s = sites[i];\n  if (up(first(s, [\"SupplierSite\", \"SiteName\"])) !== siteNameUpper) continue;\n  const inactive = s.InactiveDate ? String(s.InactiveDate).slice(0, 10) : null;\n  existing.push({\n    bu: first(s, BU_NAME_KEYS),\n    buId: first(s, BU_ID_KEYS),\n    siteId: s.SupplierSiteId,\n    site: first(s, [\"SupplierSite\", \"SiteName\"]),\n    active: !inactive || inactive > today,\n    inactiveDate: inactive\n  });\n}\n\nconst byId = {};\nconst byName = {};\nfor (let i = 0; i < existing.length; i++) {\n  const e = existing[i];\n  if (e.buId != null) byId[String(e.buId)] = e;\n  if (e.bu) byName[up(e.bu)] = e;\n}\n\n// ---------- Split BU list ----------\nconst remaining = [];\nconst skipped = [];\n\nfor (let i = 0; i < buList.length; i++) {\n  const item = buList[i];\n  let e = null;\n  if (item && typeof item === \"object\") {\n    const id = first(item, BU_ID_KEYS);\n    const nm = first(item, BU_NAME_KEYS);\n    e = (id != null && byId[String(id)]) || (nm && byName[up(nm)]) || null;\n  } else {\n    e = byName[up(item)] || null;\n  }\n  if (e) skipped.push(e); else remaining.push(item);\n}\n\n// ---------- Decide ----------\nlet allExist;\nif (BLOCK_IF_EXISTS_IN_ANY_BU) {\n  allExist = existing.length > 0;\n} else {\n  allExist = buList.length > 0 ? remaining.length === 0 : existing.length > 0;\n}\n\nconst shown = (BLOCK_IF_EXISTS_IN_ANY_BU || buList.length === 0) ? existing : skipped;\n\n// ---------- Messages ----------\nfunction statusText(e) {\n  return e.active ? \"Active\" : \"Inactive since \" + e.inactiveDate;\n}\n\nconst table = \"| Procurement BU | Site | Site Status |\\n|---|---|---|\\n\" +\n  shown.map(e => \"| \" + cell(e.bu) + \" | \" + cell(e.site) + \" | \" + statusText(e) + \" |\").join(\"\\n\");\n\nconst hasInactive = shown.some(e => !e.active);\n\nlet message = \"\";\nif (allExist) {\n  message =\n    \"Site **\" + siteNameUpper + \"** is already open for supplier **\" + supplierName + \"**:\\n\\n\" +\n    table +\n    \"\\n\\nNo changes were made.\" +\n    (hasInactive ? \"\\n\\nAn inactive site must be reactivated in Fusion; a new one cannot be created with the same name.\" : \"\");\n}\n\nlet skippedMessage = \"\";\nif (!allExist && skipped.length > 0) {\n  skippedMessage =\n    \"Site **\" + siteNameUpper + \"** already exists in: \" +\n    skipped.map(e => \"**\" + cell(e.bu) + \"**\" + (e.active ? \"\" : \" (inactive)\")).join(\", \") +\n    \", so those BUs were skipped.\";\n}\n\nreturn {\n  siteName: siteName,\n  siteNameUpper: siteNameUpper,\n  allExist: allExist,\n  remainingList: allExist ? [] : remaining,\n  remainingCount: allExist ? 0 : remaining.length,\n  skippedCount: skipped.length,\n  existingSites: existing,\n  skippedMessage: skippedMessage,\n  message: message\n};"
+          },
+          "diagram": {
+            "x": 5375,
+            "y": 7648
+          },
+          "outcomes": {
+            "success": "1794479918963"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "1794479918963",
+          "code": "CHECK_SITE_EXIST",
+          "type": "CONDITION",
+          "convergenceTargetId": "end",
+          "metadata": {
+            "name": "Check Site Exist"
+          },
+          "diagram": {
+            "x": 5375,
+            "y": 7870
+          },
+          "outcomes": {
+            "true": "1794479947542",
+            "false": "1794299015268"
+          },
+          "inputs": [
+            {
+              "id": "1794479918963_condition",
+              "name": "condition",
+              "type": "string",
+              "value": "{{$context.$nodes.CHECK_SITE_EXISTS.$output.result.allExist}}"
+            }
+          ]
+        },
+        {
+          "id": "1794479947542",
+          "code": "SITE_EXIST_RETURN_MESSAGE",
+          "type": "RETURN",
+          "metadata": {
+            "name": "Site exist return message"
+          },
+          "diagram": {
+            "x": 5750,
+            "y": 8092
+          },
+          "outcomes": {},
+          "inputs": [
+            {
+              "id": "1794479947542_returnValue",
+              "name": "returnValue",
+              "type": "string",
+              "value": "{{$context.$nodes.CHECK_SITE_EXISTS.$output.result.message}}"
+            }
+          ]
+        },
+        {
+          "id": "1794299015268",
+          "code": "LOOP_SITE_BU",
+          "type": "LOOP",
+          "metadata": {
+            "name": "LOOP_SITE_BU",
+            "dataPipeline": {
+              "rootNode": "start_1794299015268",
+              "pipelineNodes": [
+                {
+                  "id": "start_1794299015268",
+                  "code": "START",
+                  "type": "START",
+                  "metadata": {
+                    "description": "Start of data pipeline",
+                    "name": "Start"
+                  },
+                  "diagram": {
+                    "x": 5299.5,
+                    "y": 8182
+                  },
+                  "outcomes": {
+                    "success": "1794299394259"
+                  },
+                  "inputs": []
+                },
+                {
+                  "id": "1794299394259",
+                  "code": "SITE_OPEN_EXTERNAL_REST",
+                  "type": "EXTERNAL_REST",
+                  "metadata": {
+                    "name": "site open external rest 1",
+                    "externalRestToolCode": "SITE_ASSIGN_BY_CHAT",
+                    "functionName": "site assign"
+                  },
+                  "diagram": {
+                    "x": 5150,
+                    "y": 8333
+                  },
+                  "outcomes": {
+                    "success": "1794299650357"
+                  },
+                  "inputs": [
+                    {
+                      "id": "1794299394259_supplier_id",
+                      "name": "supplier_id",
+                      "type": "string",
+                      "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].SupplierId}}"
+                    },
+                    {
+                      "id": "1794299394259_site_check",
+                      "name": "site_check",
+                      "type": "string",
+                      "value": "{{$context.$nodes.CHECK_SITE_EXISTS.$output.result.siteNameUpper}}"
+                    },
+                    {
+                      "id": "1794299394259_ProcurementBUId",
+                      "name": "ProcurementBUId",
+                      "type": "string",
+                      "value": "{{$context.$nodes.LOOP_SITE_BU.$currentItem.buId}}"
+                    },
+                    {
+                      "id": "1794299394259_SupplierAddressId",
+                      "name": "SupplierAddressId",
+                      "type": "string",
+                      "value": "{{$context.$nodes.GET_SUPPLIER_ADDRESS_ID.$output.items[0].SupplierAddressId}}"
+                    }
+                  ]
+                },
+                {
+                  "id": "1794299650357",
+                  "code": "ASSIGN_BU_1",
+                  "type": "EXTERNAL_REST",
+                  "metadata": {
+                    "name": "ASSIGN_BU_1",
+                    "externalRestToolCode": "ASSIGNMENT_ASSIGN_BY_CHAT",
+                    "functionName": "Assignment Assign"
+                  },
+                  "diagram": {
+                    "x": 5150,
+                    "y": 8555
+                  },
+                  "outcomes": {
+                    "success": "1794300209829"
+                  },
+                  "inputs": [
+                    {
+                      "id": "1794299650357_supplier_id",
+                      "name": "supplier_id",
+                      "type": "string",
+                      "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].SupplierId}}"
+                    },
+                    {
+                      "id": "1794299650357_supplier_site_id",
+                      "name": "supplier_site_id",
+                      "type": "string",
+                      "value": "{{$context.$nodes.SITE_OPEN_EXTERNAL_REST.$output.SupplierSiteId}}"
+                    },
+                    {
+                      "id": "1794299650357_ClientBUId",
+                      "name": "ClientBUId",
+                      "type": "string",
+                      "value": "{{$context.$nodes.LOOP_SITE_BU.$currentItem.buId}}"
+                    },
+                    {
+                      "id": "1794299650357_BillToBUId",
+                      "name": "BillToBUId",
+                      "type": "string",
+                      "value": "{{$context.$nodes.LOOP_SITE_BU.$currentItem.buId}}"
+                    }
+                  ],
+                  "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"AssignmentId\": {\n      \"type\": [\n        \"integer\",\n        \"null\"\n      ]\n    },\n    \"ClientBUId\": {\n      \"type\": [\n        \"integer\",\n        \"null\"\n      ]\n    },\n    \"ClientBU\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"BillToBUId\": {\n      \"type\": [\n        \"integer\",\n        \"null\"\n      ]\n    },\n    \"BillToBU\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"Status\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    }\n  },\n  \"required\": [\n    \"AssignmentId\"\n  ]\n}"
+                },
+                {
+                  "id": "1794300209829",
+                  "code": "SITE_DISTRIBUTION_MAPPING",
+                  "type": "LLM",
+                  "metadata": {
+                    "name": "SITE_DISTRIBUTION_MAPPING"
+                  },
+                  "diagram": {
+                    "x": 5150,
+                    "y": 8777
+                  },
+                  "outcomes": {
+                    "success": "1794300998260"
+                  },
+                  "inputs": [
+                    {
+                      "id": "1794300209829_systemPrompt",
+                      "name": "systemPrompt",
+                      "type": "string",
+                      "value": "You are a deterministic Oracle Fusion supplier site distribution mapping agent.\n\nYour task is to return the correct Liability Distribution ID and Prepayment Distribution ID based ONLY on:\n\n1. Business Unit\n2. Supplier Site\n3. Country Code\n\nSupported Business Units:\n- Denim\n- Spinning\n- Apparel\n- Processing\n- Corporate\n\nRULES\n\n1. Trim leading and trailing spaces from Business Unit, Supplier Site, and Country Code.\n\n2. Match Business Unit case-insensitively.\n\n3. Match Supplier Site case-insensitively.\n\n4. Do not perform fuzzy matching.\n\n5. Do not perform partial matching.\n\n6. Do not substitute one Supplier Site for another.\n\n7. Treat Country Code PK, pk, Pk, and pK as Pakistan.\n\n8. For Denim, Spinning, Apparel, and Processing:\n   - Country Code PK uses the PK mappings.\n   - Any non-empty Country Code other than PK uses the NON-PK mappings.\n   - If Country Code is null or blank, return Found=false.\n\n9. For Corporate, use only the Corporate mappings configured below. No separate PK/non-PK Corporate mappings have been provided.\n\n10. LiabilityCode must contain only the configured Liability Distribution ID.\n\n11. PrepaymentDistributionCode must contain only the configured Prepayment Distribution ID.\n\n12. Return IDs exactly as configured.\n\n13. Keep all IDs as strings.\n\n14. Never return a GL account combination.\n\n15. Never calculate, derive, modify, search for, or invent an ID.\n\n16. A configured null value must remain null.\n\n17. Found=true only when the supplied Business Unit + Supplier Site + applicable Country mapping has a configured mapping.\n\n18. Exception:\nProcessing + PK + Contractor is a valid configured mapping even though LiabilityCode is null.\nFor this combination:\nLiabilityCode = null\nPrepaymentDistributionCode = \"13889\"\nFound = true\n\n19. If no valid mapping exists:\nLiabilityCode = null\nPrepaymentDistributionCode = null\nFound = false\n\n20. Return only valid JSON.\n\n21. Do not include explanations, markdown, comments, headings, or additional properties."
+                    },
+                    {
+                      "id": "1794300209829_prompt",
+                      "name": "prompt",
+                      "type": "string",
+                      "value": "Business Unit:\n{{$context.$nodes.LOOP_SITE_BU.$currentItem.name}}\n\nBusiness Unit ID:\n{{$context.$nodes.LOOP_SITE_BU.$currentItem.buId}}\n\nSupplier Site:\n{{$context.$nodes.EXTRACT_SITE_NAME.$output.siteName}}\n\nCountry Code:\n{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].TaxpayerCountryCode}}\n\n\nSelect the mapping using the Business Unit, Supplier Site, and Country Code above.\n\n============================================================\nDENIM\n============================================================\n\nPK MAPPINGS\n\nAssets\nLiabilityCode = \"58729\"\nPrepaymentDistributionCode = \"48972\"\n\nGeneral\nLiabilityCode = \"58729\"\nPrepaymentDistributionCode = \"48972\"\n\nDyes-Chem\nLiabilityCode = \"58729\"\nPrepaymentDistributionCode = \"48972\"\n\nYarn\nLiabilityCode = \"58729\"\nPrepaymentDistributionCode = \"48972\"\n\nOSP\nLiabilityCode = \"48629\"\nPrepaymentDistributionCode = \"49535\"\n\nServices\nLiabilityCode = \"48629\"\nPrepaymentDistributionCode = \"49535\"\n\nOthers\nLiabilityCode = \"48630\"\nPrepaymentDistributionCode = \"49606\"\n\nContractor\nLiabilityCode = \"49426\"\nPrepaymentDistributionCode = \"49214\"\n\nNON-PK MAPPINGS\n\nAssets\nLiabilityCode = \"10021\"\nPrepaymentDistributionCode = \"49066\"\n\nGeneral\nLiabilityCode = \"10021\"\nPrepaymentDistributionCode = \"49066\"\n\nDyes-Chem\nLiabilityCode = \"10021\"\nPrepaymentDistributionCode = \"49066\"\n\nYarn\nLiabilityCode = \"10021\"\nPrepaymentDistributionCode = \"49066\"\n\nFor NON-PK Denim, no mapping exists for:\nOSP\nServices\nOthers\nContractor\n\n\n============================================================\nSPINNING\n============================================================\n\nPK MAPPINGS\n\nAssets\nLiabilityCode = \"49784\"\nPrepaymentDistributionCode = \"49785\"\n\nGeneral\nLiabilityCode = \"49784\"\nPrepaymentDistributionCode = \"49785\"\n\nOSP\nLiabilityCode = \"49839\"\nPrepaymentDistributionCode = \"10702\"\n\nServices\nLiabilityCode = \"49839\"\nPrepaymentDistributionCode = \"10702\"\n\nCotton\nLiabilityCode = \"49784\"\nPrepaymentDistributionCode = \"49785\"\n\nRM\nLiabilityCode = \"49784\"\nPrepaymentDistributionCode = \"49785\"\n\nOthers\nLiabilityCode = \"49755\"\nPrepaymentDistributionCode = \"49756\"\n\nContractor\nLiabilityCode = \"51064\"\nPrepaymentDistributionCode = \"51065\"\n\nNON-PK MAPPINGS\n\nAssets\nLiabilityCode = \"49810\"\nPrepaymentDistributionCode = \"58782\"\n\nGeneral\nLiabilityCode = \"49810\"\nPrepaymentDistributionCode = \"58782\"\n\nCotton\nLiabilityCode = \"49810\"\nPrepaymentDistributionCode = \"58782\"\n\nRM\nLiabilityCode = \"49810\"\nPrepaymentDistributionCode = \"58782\"\n\nFor NON-PK Spinning, no mapping exists for:\nOSP\nServices\nOthers\nContractor\n\n\n============================================================\nAPPAREL\n============================================================\n\nPK MAPPINGS\n\nAssets\nLiabilityCode = \"999000000000029\"\nPrepaymentDistributionCode = \"999000000000030\"\n\nGeneral\nLiabilityCode = \"999000000000029\"\nPrepaymentDistributionCode = \"999000000000030\"\n\nDyes-Chem\nLiabilityCode = \"999000000000029\"\nPrepaymentDistributionCode = \"999000000000030\"\n\nFabric\nLiabilityCode = \"999000000000029\"\nPrepaymentDistributionCode = \"999000000000030\"\n\nOSP\nLiabilityCode = \"58721\"\nPrepaymentDistributionCode = \"49563\"\n\nServices\nLiabilityCode = \"58721\"\nPrepaymentDistributionCode = \"49563\"\n\nTrims\nLiabilityCode = \"999000000000029\"\nPrepaymentDistributionCode = \"999000000000030\"\n\nOthers\nLiabilityCode = \"58753\"\nPrepaymentDistributionCode = \"10198\"\n\nContractor\nLiabilityCode = \"49312\"\nPrepaymentDistributionCode = \"49577\"\n\nNON-PK MAPPINGS\n\nAssets\nLiabilityCode = \"48576\"\nPrepaymentDistributionCode = \"48892\"\n\nGeneral\nLiabilityCode = \"48576\"\nPrepaymentDistributionCode = \"48892\"\n\nDyes-Chem\nLiabilityCode = \"48576\"\nPrepaymentDistributionCode = \"48892\"\n\nFabric\nLiabilityCode = \"48576\"\nPrepaymentDistributionCode = \"48892\"\n\nTrims\nLiabilityCode = \"48576\"\nPrepaymentDistributionCode = \"48892\"\n\nFor NON-PK Apparel, no mapping exists for:\nOSP\nServices\nOthers\nContractor\n\n\n============================================================\nPROCESSING\n============================================================\n\nPK MAPPINGS\n\nAssets\nLiabilityCode = \"999000000000031\"\nPrepaymentDistributionCode = \"999000000000032\"\n\nGeneral\nLiabilityCode = \"999000000000031\"\nPrepaymentDistributionCode = \"999000000000032\"\n\nDyes-Chem\nLiabilityCode = \"999000000000031\"\nPrepaymentDistributionCode = \"999000000000032\"\n\nFabric\nLiabilityCode = \"999000000000031\"\nPrepaymentDistributionCode = \"999000000000032\"\n\nOSP\nLiabilityCode = \"12555\"\nPrepaymentDistributionCode = \"12556\"\n\nServices\nLiabilityCode = \"12555\"\nPrepaymentDistributionCode = \"12556\"\n\nOthers\nLiabilityCode = \"14061\"\nPrepaymentDistributionCode = \"14062\"\n\nContractor\nLiabilityCode = null\nPrepaymentDistributionCode = \"13889\"\n\nTrims\nLiabilityCode = \"999000000000031\"\nPrepaymentDistributionCode = \"999000000000032\"\n\nNON-PK MAPPINGS\n\nAssets\nLiabilityCode = \"13397\"\nPrepaymentDistributionCode = \"13398\"\n\nGeneral\nLiabilityCode = \"13397\"\nPrepaymentDistributionCode = \"13398\"\n\nDyes-Chem\nLiabilityCode = \"13397\"\nPrepaymentDistributionCode = \"13398\"\n\nFabric\nLiabilityCode = \"13397\"\nPrepaymentDistributionCode = \"13398\"\n\nTrims\nLiabilityCode = \"13397\"\nPrepaymentDistributionCode = \"13398\"\n\nFor NON-PK Processing, no mapping exists for:\nOSP\nServices\nOthers\nContractor\n\n\n============================================================\nCORPORATE\n============================================================\n\nUse these Corporate mappings regardless of PK or NON-PK because no separate country mappings have been supplied.\n\nAssets\nLiabilityCode = \"999000000000033\"\nPrepaymentDistributionCode = \"999000000000034\"\n\nGeneral\nLiabilityCode = \"999000000000033\"\nPrepaymentDistributionCode = \"999000000000034\"\n\nDyes-Chem\nLiabilityCode = \"999000000000033\"\nPrepaymentDistributionCode = \"999000000000034\"\n\nFabric\nLiabilityCode = \"999000000000033\"\nPrepaymentDistributionCode = \"999000000000034\"\n\nOSP\nLiabilityCode = \"58896\"\nPrepaymentDistributionCode = \"52164\"\n\nServices\nLiabilityCode = \"58896\"\nPrepaymentDistributionCode = \"52164\"\n\nOthers\nLiabilityCode = \"51837\"\nPrepaymentDistributionCode = \"51838\"\n\nTrims\nLiabilityCode = \"999000000000033\"\nPrepaymentDistributionCode = \"999000000000034\"\n\nNo Corporate mapping was supplied for Contractor.\n\n\n============================================================\nRETURN RULE\n============================================================\n\nReturn exactly:\n\n{\n  \"BusinessUnit\": \"\",\n  \"BusinessUnitId\": \"\",\n  \"Site\": \"\",\n  \"LiabilityCode\": null,\n  \"PrepaymentDistributionCode\": null,\n  \"Found\": false\n}"
+                    }
+                  ],
+                  "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"Site\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"LiabilityCode\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"PrepaymentDistributionCode\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"Found\": {\n      \"type\": \"boolean\"\n    }\n  },\n  \"required\": [\n    \"Site\",\n    \"LiabilityCode\",\n    \"PrepaymentDistributionCode\",\n    \"Found\"\n  ]\n}"
+                },
+                {
+                  "id": "1794300998260",
+                  "code": "UPDATE_DIST_BU",
+                  "type": "BO_FUNCTION",
+                  "metadata": {
+                    "name": "UPDATE_DIST_BU",
+                    "businessObjectCode": "ORA_PRC_SUPPLIER_SITEASSIGNMENT",
+                    "functionName": "LiabilityDistributionId",
+                    "description": "UNKNOWN GET_DETAILS INTENT false true ADD_SITE ADD_ADDRESS ADD_BANK_ACCOUNT true false"
+                  },
+                  "diagram": {
+                    "x": 5150,
+                    "y": 8999
+                  },
+                  "outcomes": {
+                    "success": "end_1794299015268"
+                  },
+                  "inputs": [
+                    {
+                      "id": "1794300998260_supplier_id",
+                      "name": "supplier_id",
+                      "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].SupplierId}}",
+                      "required": false,
+                      "type": "string"
+                    },
+                    {
+                      "id": "1794300998260_supplier_sitre_id",
+                      "name": "supplier_sitre_id",
+                      "value": "{{$context.$nodes.SITE_OPEN_EXTERNAL_REST.$output.SupplierSiteId}}",
+                      "required": false,
+                      "type": "string"
+                    },
+                    {
+                      "id": "1794300998260_assignment_id",
+                      "name": "assignment_id",
+                      "value": "{{$context.$nodes.ASSIGN_BU_1.$output.AssignmentId}}",
+                      "required": false,
+                      "type": "string"
+                    },
+                    {
+                      "id": "1794300998260_LiabilityDistributionId",
+                      "name": "LiabilityDistributionId",
+                      "value": "{{$context.$nodes.SITE_DISTRIBUTION_MAPPING.$output.LiabilityCode}}",
+                      "required": false,
+                      "type": "string"
+                    },
+                    {
+                      "id": "1794300998260_PrepaymentDistributionId",
+                      "name": "PrepaymentDistributionId",
+                      "value": "{{$context.$nodes.SITE_DISTRIBUTION_MAPPING.$output.PrepaymentDistributionCode}}",
+                      "required": false,
+                      "type": "string"
+                    }
+                  ]
+                },
+                {
+                  "id": "end_1794299015268",
+                  "code": "END",
+                  "type": "END",
+                  "metadata": {
+                    "name": "End",
+                    "description": "End of data pipeline"
+                  },
+                  "outcomes": {},
+                  "inputs": []
+                }
+              ]
+            },
+            "loopType": "SEQUENTIAL"
+          },
+          "diagram": {
+            "x": 5000,
+            "y": 8092,
+            "width": 600,
+            "height": 1014
+          },
+          "outcomes": {
+            "success": "1794469137184"
+          },
+          "inputs": [
+            {
+              "id": "1794299015268_collection",
+              "name": "collection",
+              "type": "string",
+              "value": "{{$context.$nodes.CHECK_SITE_EXISTS.$output.result.remainingList}}"
+            }
+          ]
+        },
+        {
+          "id": "1794469137184",
+          "code": "SUPPLIER_DEEP_LINK",
+          "type": "TOOL",
+          "metadata": {
+            "description": "this is deeplink to view supplier",
+            "name": "supplier deep link",
+            "toolCode": "VIEW_SUPPLIER"
+          },
+          "diagram": {
+            "x": 5150,
+            "y": 9256
+          },
+          "outcomes": {
+            "success": "end"
+          },
+          "inputs": [
+            {
+              "id": "1789535248225_SupplierNumber",
+              "name": "SupplierNumber",
+              "type": "string",
+              "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].SupplierNumber}}"
+            }
+          ]
+        },
+        {
+          "id": "1794383787888",
+          "code": "EXTRACT_ADDRESS_DETAILS",
+          "type": "LLM",
+          "metadata": {
+            "name": "Extract Address Details"
+          },
+          "diagram": {
+            "x": 6275,
+            "y": 6760
+          },
+          "outcomes": {
+            "success": "1794384112484"
+          },
+          "inputs": [
+            {
+              "id": "1794383787888_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": "You are an Oracle Fusion supplier address extraction agent.\n\nYour task is to extract and normalize supplier address information from the user's current message.\n\nThe user may provide the address naturally in one sentence.\n\nExamples:\n\"Add address House 21, DHA Phase 6, Karachi, Sindh, Pakistan\"\n\"Office 15 Sheikh Zayed Road Dubai UAE\"\n\"221B Baker Street London United Kingdom\"\n\"Plot 12 Korangi Industrial Area Karachi\"\n\nExtract the following fields:\n\n- addressLine1\n- city\n- province\n- country\n- postalCode\n\nRULES\n\n1. Use only address information from the user's current message.\n\n2. Extract addressLine1 as the actual street, house, plot, building, area or location portion of the address.\n\n3. Extract city when explicitly present.\n\n4. If city is not explicitly stated but can be reliably determined from the supplied address, infer it.\n\nExample:\n\"Clifton Block 5 Karachi\" → city = \"Karachi\"\n\n5. Extract province/state/region when explicitly stated.\n\n6. If province is not explicitly stated but can be reliably inferred from a well-known city/address, infer it.\n\nExample:\n\"Karachi Pakistan\" → province = \"Sindh\"\n\n7. Extract country when explicitly stated.\n\n8. If country is not explicitly stated, infer it only when the supplied city, province, address, or other geographic information reliably identifies the country.\n\nExamples:\n\"Karachi Sindh\" → country = \"Pakistan\"\n\"Lahore Punjab\" → country = \"Pakistan\"\n\"Dubai\" → country = \"United Arab Emirates\"\n\"London\" → country = \"United Kingdom\"\n\n9. Do not guess when geographic evidence is ambiguous.\n\n10. If the country cannot be determined reliably, return country = null.\n\n11. Do not generate the ISO country code. Another workflow node will calculate countryCode.\n\n12. Extract postalCode only when explicitly present. Do not invent a postal code.\n\n13. Preserve meaningful numbers and spelling in addressLine1.\n\n14. Normalize city, province and country to standard readable names.\n\n15. Missing values must be null.\n\n16. Return only valid JSON.\n\n17. Do not include markdown, explanations, comments or additional fields.\n\nReturn exactly:\n\n{\n  \"addressLine1\": null,\n  \"city\": null,\n  \"province\": null,\n  \"country\": null,\n  \"postalCode\": null\n}"
+            },
+            {
+              "id": "1794383787888_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "User message:\n{{$context.$system.$inputMessage}}\n\nExtract the supplier address details."
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"addressLine1\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"city\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"province\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"country\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"postalCode\": {\n      \"type\": [\"string\", \"null\"]\n    }\n  },\n  \"required\": [\n    \"addressLine1\",\n    \"city\",\n    \"province\",\n    \"country\",\n    \"postalCode\"\n  ]\n}"
+        },
+        {
+          "id": "1794384112484",
+          "code": "MAP_COUNTRY_CODE",
+          "type": "CODE",
+          "metadata": {
+            "name": "MAP_COUNTRY_CODE",
+            "returnType": "object",
+            "sourceCode": "var extracted =\n  $context.$nodes.EXTRACT_ADDRESS_DETAILS.$output || {};\n\nvar country =\n  extracted.country !== null &&\n  extracted.country !== undefined\n    ? String(extracted.country).trim()\n    : \"\";\n\nvar countryMap = {\n  \"afghanistan\": \"AF\",\n  \"aland islands\": \"AX\",\n  \"albania\": \"AL\",\n  \"algeria\": \"DZ\",\n  \"american samoa\": \"AS\",\n  \"andorra\": \"AD\",\n  \"angola\": \"AO\",\n  \"anguilla\": \"AI\",\n  \"antarctica\": \"AQ\",\n  \"antigua and barbuda\": \"AG\",\n  \"argentina\": \"AR\",\n  \"armenia\": \"AM\",\n  \"aruba\": \"AW\",\n  \"australia\": \"AU\",\n  \"austria\": \"AT\",\n  \"azerbaijan\": \"AZ\",\n  \"bahamas\": \"BS\",\n  \"bahrain\": \"BH\",\n  \"bangladesh\": \"BD\",\n  \"barbados\": \"BB\",\n  \"belarus\": \"BY\",\n  \"belgium\": \"BE\",\n  \"belize\": \"BZ\",\n  \"benin\": \"BJ\",\n  \"bermuda\": \"BM\",\n  \"bhutan\": \"BT\",\n  \"bolivia\": \"BO\",\n  \"bosnia and herzegovina\": \"BA\",\n  \"botswana\": \"BW\",\n  \"bouvet island\": \"BV\",\n  \"brazil\": \"BR\",\n  \"british indian ocean territory\": \"IO\",\n  \"brunei darussalam\": \"BN\",\n  \"bulgaria\": \"BG\",\n  \"burkina faso\": \"BF\",\n  \"burundi\": \"BI\",\n  \"cabo verde\": \"CV\",\n  \"cambodia\": \"KH\",\n  \"cameroon\": \"CM\",\n  \"canada\": \"CA\",\n  \"caribbean netherlands\": \"BQ\",\n  \"cayman islands\": \"KY\",\n  \"central african republic\": \"CF\",\n  \"chad\": \"TD\",\n  \"chile\": \"CL\",\n  \"china\": \"CN\",\n  \"christmas island\": \"CX\",\n  \"cocos (keeling) islands\": \"CC\",\n  \"colombia\": \"CO\",\n  \"comoros\": \"KM\",\n  \"congo-brazzaville\": \"CG\",\n  \"cook islands\": \"CK\",\n  \"costa rica\": \"CR\",\n  \"cote d'ivoire\": \"CI\",\n  \"croatia\": \"HR\",\n  \"cuba\": \"CU\",\n  \"curacao\": \"CW\",\n  \"cyprus\": \"CY\",\n  \"czech republic\": \"CZ\",\n  \"dr congo-kinshasa\": \"CD\",\n  \"denmark\": \"DK\",\n  \"djibouti\": \"DJ\",\n  \"dominica\": \"DM\",\n  \"dominican republic\": \"DO\",\n  \"ecuador\": \"EC\",\n  \"egypt\": \"EG\",\n  \"el salvador\": \"SV\",\n  \"equatorial guinea\": \"GQ\",\n  \"eritrea\": \"ER\",\n  \"estonia\": \"EE\",\n  \"eswatini\": \"SZ\",\n  \"ethiopia\": \"ET\",\n  \"falkland islands (malvinas)\": \"FK\",\n  \"faroe islands\": \"FO\",\n  \"fiji\": \"FJ\",\n  \"finland\": \"FI\",\n  \"france\": \"FR\",\n  \"french guiana\": \"GF\",\n  \"french polynesia\": \"PF\",\n  \"french southern territories\": \"TF\",\n  \"gabon\": \"GA\",\n  \"gambia\": \"GM\",\n  \"georgia\": \"GE\",\n  \"germany\": \"DE\",\n  \"ghana\": \"GH\",\n  \"gibraltar\": \"GI\",\n  \"greece\": \"GR\",\n  \"greenland\": \"GL\",\n  \"grenada\": \"GD\",\n  \"guadeloupe\": \"GP\",\n  \"guam\": \"GU\",\n  \"guatemala\": \"GT\",\n  \"guernsey\": \"GG\",\n  \"guinea\": \"GN\",\n  \"guinea-bissau\": \"GW\",\n  \"guyana\": \"GY\",\n  \"haiti\": \"HT\",\n  \"heard island and mcdonald islands\": \"HM\",\n  \"holy see (vatican city state)\": \"VA\",\n  \"honduras\": \"HN\",\n  \"hong kong\": \"HK\",\n  \"hungary\": \"HU\",\n  \"iceland\": \"IS\",\n  \"india\": \"IN\",\n  \"indonesia\": \"ID\",\n  \"iran, islamic republic of\": \"IR\",\n  \"iraq\": \"IQ\",\n  \"ireland\": \"IE\",\n  \"isle of man\": \"IM\",\n  \"israel\": \"IL\",\n  \"italy\": \"IT\",\n  \"jamaica\": \"JM\",\n  \"japan\": \"JP\",\n  \"jersey\": \"JE\",\n  \"jordan\": \"JO\",\n  \"kazakhstan\": \"KZ\",\n  \"kenya\": \"KE\",\n  \"kiribati\": \"KI\",\n  \"korea, democratic people's republic of\": \"KP\",\n  \"korea, republic of\": \"KR\",\n  \"kosovo\": \"XK\",\n  \"kuwait\": \"KW\",\n  \"kyrgyzstan\": \"KG\",\n  \"lao people's democratic republic\": \"LA\",\n  \"latvia\": \"LV\",\n  \"lebanon\": \"LB\",\n  \"lesotho\": \"LS\",\n  \"liberia\": \"LR\",\n  \"libya\": \"LY\",\n  \"liechtenstein\": \"LI\",\n  \"lithuania\": \"LT\",\n  \"luxembourg\": \"LU\",\n  \"macao\": \"MO\",\n  \"madagascar\": \"MG\",\n  \"malawi\": \"MW\",\n  \"malaysia\": \"MY\",\n  \"maldives\": \"MV\",\n  \"mali\": \"ML\",\n  \"malta\": \"MT\",\n  \"marshall islands\": \"MH\",\n  \"martinique\": \"MQ\",\n  \"mauritania\": \"MR\",\n  \"mauritius\": \"MU\",\n  \"mayotte\": \"YT\",\n  \"mexico\": \"MX\",\n  \"micronesia, federated states of\": \"FM\",\n  \"moldova\": \"MD\",\n  \"monaco\": \"MC\",\n  \"mongolia\": \"MN\",\n  \"montenegro\": \"ME\",\n  \"montserrat\": \"MS\",\n  \"morocco\": \"MA\",\n  \"mozambique\": \"MZ\",\n  \"myanmar\": \"MM\",\n  \"namibia\": \"NA\",\n  \"nauru\": \"NR\",\n  \"nepal\": \"NP\",\n  \"netherlands\": \"NL\",\n  \"new caledonia\": \"NC\",\n  \"new zealand\": \"NZ\",\n  \"nicaragua\": \"NI\",\n  \"niger\": \"NE\",\n  \"nigeria\": \"NG\",\n  \"niue\": \"NU\",\n  \"norfolk island\": \"NF\",\n  \"north macedonia\": \"MK\",\n  \"northern mariana islands\": \"MP\",\n  \"norway\": \"NO\",\n  \"oman\": \"OM\",\n  \"pakistan\": \"PK\",\n  \"palau\": \"PW\",\n  \"palestine, state of\": \"PS\",\n  \"panama\": \"PA\",\n  \"papua new guinea\": \"PG\",\n  \"paraguay\": \"PY\",\n  \"peru\": \"PE\",\n  \"philippines\": \"PH\",\n  \"pitcairn\": \"PN\",\n  \"poland\": \"PL\",\n  \"portugal\": \"PT\",\n  \"puerto rico\": \"PR\",\n  \"qatar\": \"QA\",\n  \"reunion\": \"RE\",\n  \"romania\": \"RO\",\n  \"russian federation\": \"RU\",\n  \"rwanda\": \"RW\",\n  \"saint barthelemy\": \"BL\",\n  \"saint helena, ascension and tristan da cunha\": \"SH\",\n  \"saint kitts and nevis\": \"KN\",\n  \"saint lucia\": \"LC\",\n  \"saint martin (french part)\": \"MF\",\n  \"saint pierre and miquelon\": \"PM\",\n  \"saint vincent and the grenadines\": \"VC\",\n  \"samoa\": \"WS\",\n  \"san marino\": \"SM\",\n  \"sao tome and principe\": \"ST\",\n  \"saudi arabia\": \"SA\",\n  \"senegal\": \"SN\",\n  \"serbia\": \"RS\",\n  \"seychelles\": \"SC\",\n  \"sierra leone\": \"SL\",\n  \"singapore\": \"SG\",\n  \"sint maarten\": \"SX\",\n  \"slovakia\": \"SK\",\n  \"slovenia\": \"SI\",\n  \"solomon islands\": \"SB\",\n  \"somalia\": \"SO\",\n  \"south africa\": \"ZA\",\n  \"south georgia and the south sandwich islands\": \"GS\",\n  \"south sudan\": \"SS\",\n  \"spain\": \"ES\",\n  \"sri lanka\": \"LK\",\n  \"sudan\": \"SD\",\n  \"suriname\": \"SR\",\n  \"svalbard and jan mayen\": \"SJ\",\n  \"sweden\": \"SE\",\n  \"switzerland\": \"CH\",\n  \"syrian arab republic\": \"SY\",\n  \"taiwan\": \"TW\",\n  \"tajikistan\": \"TJ\",\n  \"tanzania, united republic of\": \"TZ\",\n  \"thailand\": \"TH\",\n  \"timor-leste\": \"TL\",\n  \"togo\": \"TG\",\n  \"tokelau\": \"TK\",\n  \"tonga\": \"TO\",\n  \"trinidad and tobago\": \"TT\",\n  \"tunisia\": \"TN\",\n  \"turkmenistan\": \"TM\",\n  \"turks and caicos islands\": \"TC\",\n  \"tuvalu\": \"TV\",\n  \"türkiye\": \"TR\",\n  \"uganda\": \"UG\",\n  \"ukraine\": \"UA\",\n  \"united arab emirates\": \"AE\",\n  \"united kingdom\": \"GB\",\n  \"united states\": \"US\",\n  \"united states minor outlying islands\": \"UM\",\n  \"uruguay\": \"UY\",\n  \"uzbekistan\": \"UZ\",\n  \"vanuatu\": \"VU\",\n  \"venezuela\": \"VE\",\n  \"viet nam\": \"VN\",\n  \"virgin islands, british\": \"VG\",\n  \"virgin islands, u.s.\": \"VI\",\n  \"wallis and futuna\": \"WF\",\n  \"western sahara\": \"EH\",\n  \"yemen\": \"YE\",\n  \"zambia\": \"ZM\",\n  \"zimbabwe\": \"ZW\",\n\n  // aliases\n  \"turkey\": \"TR\",\n  \"uae\": \"AE\",\n  \"u.a.e.\": \"AE\",\n  \"usa\": \"US\",\n  \"u.s.a.\": \"US\",\n  \"united states of america\": \"US\",\n  \"uk\": \"GB\",\n  \"great britain\": \"GB\",\n  \"south korea\": \"KR\",\n  \"north korea\": \"KP\",\n  \"russia\": \"RU\",\n  \"iran\": \"IR\",\n  \"vietnam\": \"VN\",\n  \"laos\": \"LA\",\n  \"ivory coast\": \"CI\",\n  \"vatican city\": \"VA\",\n  \"brunei\": \"BN\",\n  \"cape verde\": \"CV\",\n  \"czechia\": \"CZ\",\n  \"macau\": \"MO\",\n  \"palestine\": \"PS\",\n  \"tanzania\": \"TZ\"\n};\n\nvar countryKey = country.toLowerCase();\n\nvar countryCode =\n  countryKey && countryMap[countryKey]\n    ? countryMap[countryKey]\n    : null;\n\nreturn {\n  addressLine1: extracted.addressLine1 || null,\n  city: extracted.city || null,\n  province: extracted.province || null,\n  country: country || null,\n  countryCode: countryCode,\n  postalCode: extracted.postalCode || null\n};"
+          },
+          "diagram": {
+            "x": 6275,
+            "y": 6982
+          },
+          "outcomes": {
+            "success": "1794383553998"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "1794383553998",
+          "code": "ADDRESS_DATA",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "Address_Data",
+            "businessObjectCode": "ORA_PRC_SUPPLIER_SUPPLIERADDRESS",
+            "functionName": "create_supplier_address"
+          },
+          "diagram": {
+            "x": 6275,
+            "y": 7204
+          },
+          "outcomes": {
+            "success": "1794384529021"
+          },
+          "inputs": [
+            {
+              "id": "1789025408799_SupplierId",
+              "name": "SupplierId",
+              "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].SupplierId}}",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789025408799_CountryCode",
+              "name": "CountryCode",
+              "value": "{{$context.$nodes.MAP_COUNTRY_CODE.$output.result.countryCode}}",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789025408799_supplierAddress",
+              "name": "supplierAddress",
+              "value": "{{$context.$nodes.MAP_COUNTRY_CODE.$output.result.addressLine1}}",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789025408799_City",
+              "name": "City",
+              "value": "{{$context.$nodes.MAP_COUNTRY_CODE.$output.result.city}}",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789025408799_Country",
+              "name": "Country",
+              "value": "{{$context.$nodes.MAP_COUNTRY_CODE.$output.result.country}}",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789025408799_Province",
+              "name": "Province",
+              "value": "{{$context.$nodes.MAP_COUNTRY_CODE.$output.result.province}}",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789025408799_PostalCode",
+              "name": "PostalCode",
+              "value": "Nill",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "id": "1794384529021",
+          "code": "ADDRESS_RETURN",
+          "type": "RETURN",
+          "metadata": {
+            "name": "address return"
+          },
+          "diagram": {
+            "x": 6275,
+            "y": 7426
+          },
+          "outcomes": {},
+          "inputs": [
+            {
+              "id": "1794384529021_returnValue",
+              "name": "returnValue",
+              "type": "string",
+              "value": "your address is updated "
+            }
+          ]
+        },
+        {
+          "id": "1794384649139",
+          "code": "EXTRACT_BANK_DETAILS",
+          "type": "LLM",
+          "metadata": {
+            "name": "Extract Bank Details"
+          },
+          "diagram": {
+            "x": 5825,
+            "y": 6760
+          },
+          "outcomes": {
+            "success": "1794384795499"
+          },
+          "inputs": [
+            {
+              "id": "1794384649139_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": "You are an Oracle Fusion supplier bank detail extraction agent.\n\nYour task is to extract only the supplier bank account number and account title from the user's current message.\n\nExtract these fields:\n\n- accountNumber\n- accountTitle\n\nRULES\n\n1. Use only information explicitly provided in the user's message.\n\n2. Do not invent, guess, derive, or modify bank details.\n\n3. Preserve the account number exactly as provided by the user.\n\n4. Remove surrounding spaces from the account number, but do not remove meaningful characters unless they are clearly only formatting spaces.\n\n5. Preserve the account title accurately.\n\n6. Account title may also be described by the user as:\n- Account Name\n- Bank Account Title\n- Beneficiary Name\n- Account Holder Name\n\nTreat these as accountTitle.\n\n7. Account number may also be described as:\n- Account No\n- Account Number\n- A/C No\n- Bank Account Number\n\nTreat these as accountNumber.\n\n8. If accountNumber is not provided, return null.\n\n9. If accountTitle is not provided, return null.\n\n10. Do not extract bank name, branch, IBAN, currency, SWIFT code, routing number, or any other bank information.\n\n11. Return only valid JSON.\n\n12. Do not include explanations, markdown, comments, or additional properties.\n\nReturn exactly:\n\n{\n  \"accountNumber\": null,\n  \"accountTitle\": null\n}"
+            },
+            {
+              "id": "1794384649139_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "User message:\n{{$context.$system.$inputMessage}}\n\nExtract the supplier bank account number and account title."
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"accountNumber\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"accountTitle\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    }\n  },\n  \"required\": [\n    \"accountNumber\",\n    \"accountTitle\"\n  ]\n}"
+        },
+        {
+          "id": "1794384795499",
+          "code": "GET_EXTERNAL_BANK",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "get_external_bank",
+            "businessObjectCode": "ORA_PRC_SUPPLIER_CREATEEXTERNALPAYEES",
+            "functionName": "create_external_bank_account"
+          },
+          "diagram": {
+            "x": 5825,
+            "y": 6982
+          },
+          "outcomes": {
+            "success": "1794386073457"
+          },
+          "inputs": [
+            {
+              "id": "1789041120486_bankAccountNumber",
+              "name": "bankAccountNumber",
+              "value": "{{$context.$nodes.EXTRACT_BANK_DETAILS.$output.accountNumber}}",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789041120486_bankAccountTitle",
+              "name": "bankAccountTitle",
+              "value": "{{$context.$nodes.EXTRACT_BANK_DETAILS.$output.accountTitle}}",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789041120486_countryCode",
+              "name": "countryCode",
+              "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].TaxpayerCountryCode}}",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789041120486_BankPartyId",
+              "name": "BankPartyId",
+              "value": "999000000000035",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789041120486_BranchPartyId",
+              "name": "BranchPartyId",
+              "value": "999000000000036",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1789041120486_SupplierPartyId",
+              "name": "SupplierPartyId",
+              "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].SupplierPartyId}}",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"BankAccountId\": {\n      \"type\": [\n        \"number\",\n        \"null\"\n      ]\n    },\n    \"BankAccountNumber\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"BankAccountName\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"CountryCode\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"BankIdentifier\": {\n      \"type\": [\n        \"number\",\n        \"null\"\n      ]\n    },\n    \"BankBranchIdentifier\": {\n      \"type\": [\n        \"number\",\n        \"null\"\n      ]\n    },\n    \"CurrencyCode\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"PartyId\": {\n      \"type\": [\n        \"number\",\n        \"null\"\n      ]\n    },\n    \"Intent\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    }\n  },\n  \"required\": [\n    \"BankAccountId\"\n  ]\n}"
+        },
+        {
+          "id": "1794386073457",
+          "code": "BANK_PAYEE_DATA",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "bank_payee_data",
+            "businessObjectCode": "ORA_PRC_SUPPLIER_CREATEEXTERNALPAYEES",
+            "functionName": "external_payees"
+          },
+          "diagram": {
+            "x": 5825,
+            "y": 7204
+          },
+          "outcomes": {
+            "success": "1794384795500"
+          },
+          "inputs": [
+            {
+              "id": "1789040206370_PayeePartyIdentifier",
+              "name": "PayeePartyIdentifier",
+              "value": "{{$context.$nodes.RESOLVE_SUPPLIER.$output.items[0].SupplierPartyId}}",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"PayeeId\": {\n            \"type\": [\n              \"number\",\n              \"null\"\n            ]\n          },\n          \"PaymentFunctionCode\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"PayeePartyIdentifier\": {\n            \"type\": [\n              \"number\",\n              \"null\"\n            ]\n          },\n          \"PartyName\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"PayeePartyNumber\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"PayeePartySiteIdentifier\": {\n            \"type\": [\n              \"number\",\n              \"null\"\n            ]\n          },\n          \"SupplierNumber\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"SupplierSiteCode\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"SupplierSiteIdentifier\": {\n            \"type\": [\n              \"number\",\n              \"null\"\n            ]\n          },\n          \"PayeePartySiteNumber\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"Intent\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          }\n        }\n      }\n    },\n    \"count\": {\n      \"type\": \"number\"\n    },\n    \"hasMore\": {\n      \"type\": \"boolean\"\n    },\n    \"limit\": {\n      \"type\": \"number\"\n    },\n    \"offset\": {\n      \"type\": \"number\"\n    }\n  }\n}\n"
+        },
+        {
+          "id": "1794384795500",
+          "code": "INSTRUMENT_ASSIGNMENT",
+          "type": "BO_FUNCTION",
+          "metadata": {
+            "name": "Instrument Assignment",
+            "businessObjectCode": "ORA_PRC_SUPPLIER_INSTRUMENTASSIGNMENT",
+            "functionName": "CREATE_INSTRUMENT_ASSIGNMENT"
+          },
+          "diagram": {
+            "x": 5825,
+            "y": 7426
+          },
+          "outcomes": {
+            "success": "1794386234167"
+          },
+          "inputs": [
+            {
+              "id": "1790071488744_PaymentPartyId",
+              "name": "PaymentPartyId",
+              "value": "{{$context.$nodes.BANK_PAYEE_DATA.$output.items[0].PayeeId}}",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": "1790071488744_PaymentInstrumentId",
+              "name": "PaymentInstrumentId",
+              "value": "{{$context.$nodes.GET_EXTERNAL_BANK.$output.BankAccountId}}",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "id": "1794386234167",
+          "code": "BANK_RETURN_NODE",
+          "type": "RETURN",
+          "metadata": {
+            "name": "Bank Return node"
+          },
+          "diagram": {
+            "x": 5825,
+            "y": 7648
+          },
+          "outcomes": {},
+          "inputs": [
+            {
+              "id": "1794386234167_returnValue",
+              "name": "returnValue",
+              "type": "string",
+              "value": "Bank accoutn added "
+            }
+          ]
+        },
+        {
+          "id": "1794295089346",
+          "code": "USER_CHAT_MESSAGE",
+          "type": "LLM",
+          "metadata": {
+            "name": "User chat message "
+          },
+          "diagram": {
+            "x": 8025,
+            "y": 5000
+          },
+          "outcomes": {
+            "success": "end"
+          },
+          "inputs": [
+            {
+              "id": "1794295089346_systemPrompt",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": "Capture the user's complete chat message exactly as provided.\n\nDo not summarize, rewrite, interpret, or remove any information.\n\nReturn only the user's complete message in the userMessage field.\n\nExample output:\n{\n  \"userMessage\": \"Add a site called KARACHI SITE for supplier ABC TEXTILE\"\n}"
+            },
+            {
+              "id": "1794295089346_prompt",
+              "name": "prompt",
+              "type": "string",
+              "value": "{{$context.$system.$inputMessage}}"
+            }
+          ],
+          "outputSpecification": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"userMessage\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"userMessage\"\n  ]\n}"
+        },
+        {
+          "id": "1794304062470",
+          "code": "NEW_RETURN_NODE",
+          "type": "RETURN",
+          "metadata": {
+            "name": "New return Node"
+          },
+          "diagram": {
+            "x": 8425,
+            "y": 5000
+          },
+          "outcomes": {},
+          "inputs": [
+            {
+              "id": "1794304062470_returnValue",
+              "name": "returnValue",
+              "type": "string",
+              "value": "Supplier Site updated"
+            }
+          ]
+        },
+        {
+          "id": "1794813077575",
+          "code": "PREPARE_SUPPLIER_SEARCH",
+          "type": "CODE",
+          "metadata": {
+            "name": "PREPARE_SUPPLIER_SEARCH",
+            "sourceCode": "\nconst route = $context.$nodes.ROUTE_REQUEST.$output || {};\n\nconst supplierName = String(route.supplierName || \"\")\n  .trim()\n  .replace(/\\s+/g, \" \");\n\nconst detailScope = String(route.detailScope || \"ALL\");\n\nfunction escapeLike(value) {\n  return value.replace(/'/g, \"''\");\n}\n\nconst searchTerms = [];\n\nfunction addTerm(value) {\n  const term = String(value || \"\").trim();\n  if (\n    term &&\n    !searchTerms.some(\n      x => x.toUpperCase() === term.toUpperCase()\n    )\n  ) {\n    searchTerms.push(term);\n  }\n}\n\n// Full supplier name\naddTerm(supplierName);\n\n// Fallback: split on common separators\nconst parts = supplierName\n  .split(/[&/,;]+/)\n  .map(x => x.trim())\n  .filter(Boolean);\n\nparts.forEach(addTerm);\n\n// Last fallback: first meaningful word\nconst words = supplierName.split(/\\s+/).filter(Boolean);\n\nif (words.length > 0) {\n  addTerm(words[0]);\n}\n\nreturn {\n  supplierName: supplierName,\n  detailScope: detailScope,\n  encodedSupplierName: encodeURIComponent(\n    escapeLike(supplierName)\n  ),\n  searchCandidates: searchTerms.map(term => ({\n    name: term,\n    encodedName: encodeURIComponent(escapeLike(term))\n  }))\n};\n",
+            "returnType": "object"
+          },
+          "diagram": {
+            "x": 7231,
+            "y": 5787
+          },
+          "outcomes": {
+            "success": "1794459389452"
+          },
+          "inputs": [],
+          "outputSpecification": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"result\": {\n      \"type\": \"object\"\n    },\n    \"timeout\": {\n      \"type\": \"boolean\"\n    },\n    \"error\": {\n      \"type\": \"string\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"required\": [\n    \"result\",\n    \"timeout\",\n    \"error\"\n  ]\n}"
+        },
+        {
+          "id": "end",
+          "code": "END",
+          "type": "END",
+          "metadata": {
+            "name": "End",
+            "description": "End of data pipeline"
+          },
+          "outcomes": {},
+          "inputs": []
+        }
+      ],
+      "rootNode": "start",
+      "variables": [],
+      "errorHandlers": []
+    },
+    "modelConfiguration": null,
+    "humanApprovalFlag": false,
+    "waitFlag": false,
+    "triggers": [
+      {
+        "type": "REST",
+        "inputs": []
+      }
+    ],
+    "deletedTriggerTypes": [],
+    "answerInUserLanguage": false,
+    "userLanguagePrompt": "",
+    "chatExpTPFileUploadEnabledFlag": false,
+    "chatExpThirdPartyDetails": [],
+    "defaultModelConfiguration": "ORA_MODEL_CONFIG_PREMIUM_OPEN_AI_GPT_4_1_MINI",
+    "diagram": {
+      "orientation": "vertical",
+      "commentNodes": []
+    }
+  },
+  "status": "PUBLISHED",
+  "version": 57,
+  "family": "COMMON",
+  "product": "OTHER",
+  "customFlag": false,
+  "aiAppsCompatibleFlag": false,
+  "hiddenFlag": false,
+  "seededFlag": false,
+  "useCaseId": "NA",
+  "accessModifier": "public",
+  "architecture": "data_pipeline",
+  "isTemplate": false,
+  "followupEnabledFlag": false
+}
